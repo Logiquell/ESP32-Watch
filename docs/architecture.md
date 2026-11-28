@@ -11,6 +11,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 1,800 lines of C. On
 | `battery.c/.h` | AXP2101 driver: init (enable gauge + ADC), `battery_read()`, `battery_is_critical()`, `battery_power_off()` |
 | `rtc.c/.h` | PCF85063 driver: `ext_rtc_init/read/write`, UTC storage, oscillator-stop check |
 | `wifi_time.c/.h` | Wi-Fi + SNTP sync task, sync policy (charge-only), statistics |
+| `pages.c/.h` | Page navigation: the watch face plus extra full-screen pages, switched by left/right swipe gestures; returns to the face on wake |
+| `page_info.c/.h` | STATUS page: battery, power source, last sync, Wi-Fi state, uptime |
 | `face.h` | Interface every watch face implements |
 | `face_flip.c` | Split-flap face (default) |
 | `face_lcd.c` | Seven-segment LCD face |
@@ -57,6 +59,12 @@ Execution contexts:
     - Applies the critical-battery rule (two readings in a row).
     - Every 12th call (60 s) it logs diagnostics, including `esp_pm_dump_locks`.
   - `screen.c` `poll` (100 ms): edge-detects the BOOT button and checks `lv_display_get_inactive_time()` for timeout and touch-wake.
+  - `pages.c`:
+    - Each page is its own LVGL screen with scrolling disabled, so a drag becomes an `LV_EVENT_GESTURE`.
+    - A left or right gesture loads the next or previous screen with a 220 ms slide.
+    - Gestures are ignored while the screen is dark, so a touch then only wakes it.
+    - A 1 s timer refreshes the visible page.
+    - `on_screen_wake()` calls `pages_show_face()`, so the watch always wakes on the face.
 - **`wifi_time` task** (priority 3): once a minute, decides whether a sync is due, then runs `sync_once()` (blocking, up to ~45 s).
 - **Wi-Fi/LwIP/event tasks** (ESP-IDF).
 

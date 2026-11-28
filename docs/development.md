@@ -1,6 +1,6 @@
 # Development log, decisions and limitations
 
-This summarises the Git history (16 commits, 17–19 Nov 2026) and the tests recorded in it. Commit hashes are given so each claim can be checked against the code and the commit message.
+This summarises the Git history (17–28 Nov 2026) and the tests recorded in it. Commit hashes are given so each claim can be checked against the code and the commit message.
 
 ## Timeline
 
@@ -19,6 +19,7 @@ This summarises the Git history (16 commits, 17–19 Nov 2026) and the tests rec
 | 18 Nov | 4b1867d | Split-flap face (now default) | boots clean, animation checked |
 | 19 Nov | 9a10a08 | Fix 2-minute Wi-Fi resync; remove LVGL 5 ms tick; battery diagnostics | light sleep 88 %, ~8 %/h |
 | 19 Nov | 1f6996b | Panel SLEEP IN; DFS-only CPU while screen on; charge-only Wi-Fi | 100 → 87 % in 236 min, light sleep 97 % |
+| 28 Nov | (this commit) | Swipe navigation between pages; STATUS page | swipes, slide animation and wake-to-face checked on the watch |
 
 ## Troubleshooting case studies
 
@@ -98,7 +99,7 @@ This summarises the Git history (16 commits, 17–19 Nov 2026) and the tests rec
 - **USB serial stops responding after light sleep** until the chip is reset. It occasionally needs a PWR power-cycle, which clears the saved diagnostics.
 - **Panel handle access is fragile:** `screen.c` reads the panel handles by mirroring the start of esp_lvgl_port 2.x's internal `lvgl_port_display_ctx_t`. A component update could change that layout. There is a sanity check that disables panel sleep if the handles look wrong.
 - **The low-battery power-off path is not yet exercised** by running the battery down to the threshold.
-- **Some hardware is unused:** the IMU, audio and microSD aren't used. Touch is used only for wake and activity, not for gestures.
+- **Some hardware is unused:** the IMU, audio and microSD aren't used. Touch is used for wake, activity and left/right swipes only (no taps on controls yet).
 - **The flip face has no Wi-Fi status indicator** (`face_set_sync` is a no-op).
 - **The remaining standby drain is not broken down:** after the fixes, the ESP32-S3 itself sleeps 97 % of the time. The rest of the board (panel rail, touch, PSRAM, IMU, audio) hasn't been measured or switched off.
 - **Comment inconsistency in `main.c`:** the comment above the restart diagnostics says they are printed every 30 s; the code logs them every 60 s.

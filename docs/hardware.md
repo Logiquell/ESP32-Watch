@@ -10,7 +10,7 @@ Board: **Waveshare ESP32-S3-Touch-AMOLED-2.06**, a watch-format development boar
 | Octal PSRAM, 8 MB (AP Memory, 3 V) | frame/draw buffers, large LVGL allocations, code and rodata | OPI, 80 MHz | — | yes |
 | SPI flash, 32 MB (GigaDevice) | firmware, NVS, core dump | QIO, 80 MHz | — | yes, configured as 16 MB |
 | CO5300 AMOLED controller, 2.06" 410×502 | display | QSPI (SPI2) | — | yes, through BSP's SH8601-compatible driver |
-| FT3168 | capacitive touch | I²C + INT | **[confirm]** | yes, for activity/wake only |
+| FT3168 | capacitive touch | I²C + INT | **[confirm]** | yes, for wake/activity and left/right swipes |
 | AXP2101 | PMU: battery charger, fuel gauge, power rails, power key | I²C | 0x34 | yes, own register driver (`battery.c`) |
 | PCF85063 | real-time clock, battery-backed | I²C | 0x51 | yes, own driver (`rtc.c`) |
 | QMI8658 | 6-axis IMU | I²C | **[confirm]** | no |

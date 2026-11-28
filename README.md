@@ -50,6 +50,10 @@ Implemented and run on hardware:
   - Logged every 60 s: reset reason, restart counter, PM lock and sleep-mode statistics, battery drain per unplugged run, and Wi-Fi attempts and radio-on time.
   - A copy of these statistics is kept in RTC memory and printed after the next restart.
   - Crash dumps are saved to a flash partition.
+- **Swipe navigation:**
+  - Swipe left from the face to a STATUS page, and right to go back.
+  - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
+  - The screen always wakes on the watch face.
 - **Two watch faces** (chosen at compile time):
   - A split-flap clock with an animated flip and glowing numerals.
   - A seven-segment "LCD" face with a weekday, battery bars and charge/sync indicators.
@@ -60,7 +64,7 @@ Implemented and run on hardware:
 |---|---|---|
 | MCU | ESP32-S3 (dual-core Xtensa LX7, 240 MHz), 8 MB octal PSRAM, 32 MB flash | yes; flash configured as 16 MB |
 | Display | 2.06" AMOLED, 410×502, CO5300 controller, QSPI | yes (via BSP; panel sleep commands sent directly) |
-| Touch | FT3168 capacitive touch, I²C + interrupt | yes, for wake/activity only |
+| Touch | FT3168 capacitive touch, I²C + interrupt | yes, for wake/activity and left/right swipes |
 | PMU | X-Powers AXP2101, I²C 0x34 | yes, own register-level driver |
 | RTC | NXP PCF85063, I²C 0x51 | yes, own driver |
 | IMU | QMI8658 6-axis | not yet |
@@ -147,6 +151,7 @@ Verified on hardware (recorded in commit messages):
 - No SPI errors and no leftover pixels across repeated wakes.
 - Sleep/wake by timeout, touch and BOOT on battery.
 - The flip animation.
+- Swiping between the face and the STATUS page, and waking back onto the face.
 
 Not yet verified:
 - **The low-battery power-off path.** The logic is implemented, but the battery has not been run down to the threshold on this firmware.
@@ -157,7 +162,7 @@ Not yet verified:
 Not implemented yet:
 
 - Raise-to-wake and step counting using the QMI8658's built-in motion detection.
-- Swipe navigation between screens, and an on-watch settings menu. Settings are currently compile-time options in menuconfig.
+- An on-watch settings page, added to the swipe navigation. Settings are currently compile-time options in menuconfig.
 - Further standby reduction: identify which board peripherals draw current while the ESP32-S3 sleeps, and switch off unused rails through the AXP2101.
 - Direct current measurement (USB power meter or shunt) to back up the fuel-gauge figures, and a full-discharge battery-life test.
 - Further features such as a stopwatch, an alarm and weather.

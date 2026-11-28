@@ -30,6 +30,7 @@
 #include "screen.h"
 #include "rtc.h"
 #include "face.h"
+#include "pages.h"
 
 static const char *TAG = "watch";
 
@@ -254,6 +255,7 @@ static const char *reset_reason_name(esp_reset_reason_t r)
 /* Called by the screen module right before it lights up again. */
 static void on_screen_wake(void)
 {
+    pages_show_face();     /* always wake to the watch face */
     face_skip_animation(); /* jump straight to the current time, no flip while lighting up */
     battery_tick(NULL);
     face_tick(NULL);
@@ -328,6 +330,7 @@ void app_main(void)
 
     bsp_display_lock(0);
     face_create();
+    pages_init();          /* swipe left/right between the face and the other pages */
     battery_tick(NULL);
     face_tick(NULL);
     lv_timer_create(face_tick, 250, NULL);
