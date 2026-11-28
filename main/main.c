@@ -32,6 +32,7 @@
 #include "face.h"
 #include "pages.h"
 #include "settings.h"
+#include "raise.h"
 
 static const char *TAG = "watch";
 
@@ -334,6 +335,7 @@ void app_main(void)
 
     bsp_display_lock(0);
     face_create();
+    raise_init(settings.raise_wake); /* QMI8658 on the I2C bus started by the display */
     pages_init(&settings); /* swipe left/right between the face and the other pages */
     battery_tick(NULL);
     face_tick(NULL);

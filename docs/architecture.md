@@ -14,6 +14,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 1,800 lines of C. On
 | `pages.c/.h` | Page navigation: the watch face plus extra full-screen pages, switched by left/right swipe gestures; returns to the face on wake |
 | `page_info.c/.h` | STATUS page: battery, power source, last sync, Wi-Fi state, uptime |
 | `page_settings.c/.h` | SETTINGS page: brightness and screen timeout with −/+ buttons |
+| `imu.c/.h` | QMI8658 driver: probe, reset, accelerometer on/off, read in mg |
+| `raise.c/.h` | Raise-to-wake detection from the gravity vector |
 | `settings.c/.h` | Loads settings from NVS at boot (menuconfig defaults otherwise); saves 3 s after the last change |
 | `face.h` | Interface every watch face implements |
 | `face_flip.c` | Split-flap face (default) |
@@ -61,7 +63,7 @@ Execution contexts:
     - Tracks the unplugged run and saves the diagnostics snapshot.
     - Applies the critical-battery rule (two readings in a row).
     - Every 12th call (60 s) it logs diagnostics, including `esp_pm_dump_locks`.
-  - `screen.c` `poll` (100 ms): edge-detects the BOOT button and checks `lv_display_get_inactive_time()` for timeout and touch-wake.
+  - `screen.c` `poll` (100 ms): edge-detects the BOOT button and checks `lv_display_get_inactive_time()` for timeout and touch-wake. While dark, it also calls `raise_check()`, which reads the accelerometer and returns true on a raise. Going dark clears the motion history (`raise_reset()`), so only a raise that starts after the screen went off counts.
   - `pages.c`:
     - Each page is its own LVGL screen with scrolling disabled, so a drag becomes an `LV_EVENT_GESTURE`.
     - A left or right gesture loads the next or previous screen with a 220 ms slide.

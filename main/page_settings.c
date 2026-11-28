@@ -6,6 +6,7 @@
 
 #include <stdio.h>
 #include "screen.h"
+#include "raise.h"
 
 #define COL_BG      0x000000
 #define COL_TEXT    0xD8F8BC  /* pale radium green, as on the flip face */
@@ -28,6 +29,7 @@ enum { ROW_BRIGHT, ROW_TIMEOUT };
 
 static lv_obj_t *s_scr;
 static lv_obj_t *s_val_bright, *s_val_timeout;
+static lv_obj_t *s_raise_sw;
 static settings_t s_set;
 static int s_timeout_idx;
 
@@ -68,6 +70,26 @@ static void on_button(lv_event_t *e)
         screen_set_timeout_s(s_set.timeout_s);
     }
     show_values();
+    settings_save_later(&s_set);
+}
+
+/* Raise-to-wake switch. The switch flips itself on click, so a rejected tap flips it back. */
+static void on_raise_switch(lv_event_t *e)
+{
+    (void)e;
+    bool on = lv_obj_has_state(s_raise_sw, LV_STATE_CHECKED);
+    if (!screen_is_awake() || lv_screen_active() != s_scr) {
+        if (on != s_set.raise_wake) {
+            if (s_set.raise_wake) {
+                lv_obj_add_state(s_raise_sw, LV_STATE_CHECKED);
+            } else {
+                lv_obj_remove_state(s_raise_sw, LV_STATE_CHECKED);
+            }
+        }
+        return;
+    }
+    s_set.raise_wake = on;
+    raise_set_enabled(on);
     settings_save_later(&s_set);
 }
 
@@ -120,9 +142,29 @@ void page_settings_create(lv_obj_t *scr, const settings_t *initial)
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
 
     lv_obj_t *title = label(scr, &lv_font_montserrat_28, COL_TEXT, "SETTINGS");
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 56);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
 
-    s_val_bright = setting_row(scr, ROW_BRIGHT, "Brightness", 130);
-    s_val_timeout = setting_row(scr, ROW_TIMEOUT, "Screen off after", 290);
+    s_val_bright = setting_row(scr, ROW_BRIGHT, "Brightness", 100);
+    s_val_timeout = setting_row(scr, ROW_TIMEOUT, "Screen off after", 218);
     show_values();
+
+    /* Raise to wake: on/off switch */
+    lv_obj_align(label(scr, &lv_font_montserrat_20, COL_KEY,
+                       raise_available() ? "Raise to wake" : "Raise to wake (no IMU)"),
+                 LV_ALIGN_TOP_MID, 0, 336);
+    s_raise_sw = lv_switch_create(scr);
+    lv_obj_set_size(s_raise_sw, 110, 56);
+    lv_obj_align(s_raise_sw, LV_ALIGN_TOP_MID, 0, 372);
+    lv_obj_set_style_bg_color(s_raise_sw, lv_color_hex(COL_BTN), LV_PART_MAIN);
+    lv_obj_set_style_border_color(s_raise_sw, lv_color_hex(COL_TEXT), LV_PART_MAIN);
+    lv_obj_set_style_border_width(s_raise_sw, 2, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(s_raise_sw, lv_color_hex(COL_BTN_PR), LV_PART_INDICATOR | LV_STATE_CHECKED);
+    lv_obj_set_style_bg_color(s_raise_sw, lv_color_hex(COL_TEXT), LV_PART_KNOB);
+    if (s_set.raise_wake && raise_available()) {
+        lv_obj_add_state(s_raise_sw, LV_STATE_CHECKED);
+    }
+    if (!raise_available()) {
+        lv_obj_add_state(s_raise_sw, LV_STATE_DISABLED);
+    }
+    lv_obj_add_event_cb(s_raise_sw, on_raise_switch, LV_EVENT_VALUE_CHANGED, NULL);
 }

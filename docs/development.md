@@ -20,7 +20,8 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 | 19 Nov | 9a10a08 | Fix 2-minute Wi-Fi resync; remove LVGL 5 ms tick; battery diagnostics | light sleep 88 %, ~8 %/h |
 | 19 Nov | 1f6996b | Panel SLEEP IN; DFS-only CPU while screen on; charge-only Wi-Fi | 100 → 87 % in 236 min, light sleep 97 % |
 | 28 Nov | fbd2ca6 | Swipe navigation between pages; STATUS page | swipes, slide animation and wake-to-face checked on the watch |
-| 28 Nov | (this commit) | SETTINGS page: brightness and screen timeout, saved in NVS | changes apply at once and survive a restart |
+| 28 Nov | c8a8426 | SETTINGS page: brightness and screen timeout, saved in NVS | changes apply at once and survive a restart |
+| 28 Nov | (this commit) | Raise-to-wake (QMI8658), on/off in SETTINGS | axis sign measured (z = −1026 mg face up); raises detected on the wrist, no false wakes |
 
 ## Troubleshooting case studies
 
@@ -81,6 +82,7 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 | Own minimal AXP2101/PCF85063 drivers instead of a library | only a few registers needed; behaviour fully visible | covers only the features used |
 | 20-line draw buffer | always fits the internal DMA bounce buffer | more flush overhead per frame |
 | Faces chosen at compile time | simple; one face in memory | switching requires reflashing |
+| Raise-to-wake by polling at 10 Hz, not by IMU interrupt | the BSP defines no IMU interrupt pin; the chip already wakes at 10 Hz for touch, so polling adds little | an unconfirmed small cost per wake-up; using the QMI8658's own motion interrupt would need the INT wiring |
 | Brightness/timeout on the watch, other settings in menuconfig | the two most-changed settings first; NVS writes debounced (3 s) to limit flash wear | timezone, NTP server and face still need a reflash |
 | Flash configured as 16 MB of 32 MB | matches Waveshare's demo configuration | half the flash unused |
 
@@ -100,7 +102,8 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 - **USB serial stops responding after light sleep** until the chip is reset. It occasionally needs a PWR power-cycle, which clears the saved diagnostics.
 - **Panel handle access is fragile:** `screen.c` reads the panel handles by mirroring the start of esp_lvgl_port 2.x's internal `lvgl_port_display_ctx_t`. A component update could change that layout. There is a sanity check that disables panel sleep if the handles look wrong.
 - **The low-battery power-off path is not yet exercised** by running the battery down to the threshold.
-- **Some hardware is unused:** the IMU, audio and microSD aren't used. Touch is used for wake, activity and left/right swipes only (no taps on controls yet).
+- **Some hardware is unused:** audio and microSD aren't used, and only the IMU's accelerometer is used (not the gyroscope or pedometer).
+- **Raise-to-wake is tuned from one person's test:** the thresholds (300/600 mg, 1.5 s, 200 ms) were tested briefly on one wrist. Its battery cost hasn't been measured.
 - **The flip face has no Wi-Fi status indicator** (`face_set_sync` is a no-op).
 - **The remaining standby drain is not broken down:** after the fixes, the ESP32-S3 itself sleeps 97 % of the time. The rest of the board (panel rail, touch, PSRAM, IMU, audio) hasn't been measured or switched off.
 - **Comment inconsistency in `main.c`:** the comment above the restart diagnostics says they are printed every 30 s; the code logs them every 60 s.

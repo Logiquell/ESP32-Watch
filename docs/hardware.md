@@ -13,7 +13,7 @@ Board: **Waveshare ESP32-S3-Touch-AMOLED-2.06**, a watch-format development boar
 | FT3168 | capacitive touch | I²C + INT | **[confirm]** | yes, for wake/activity and left/right swipes |
 | AXP2101 | PMU: battery charger, fuel gauge, power rails, power key | I²C | 0x34 | yes, own register driver (`battery.c`) |
 | PCF85063 | real-time clock, battery-backed | I²C | 0x51 | yes, own driver (`rtc.c`) |
-| QMI8658 | 6-axis IMU | I²C | **[confirm]** | no |
+| QMI8658 | 6-axis IMU | I²C | 0x6B or 0x6A, probed at boot (which one **[confirm]**) | yes, accelerometer only, own driver (`imu.c`); interrupt line not available in the BSP, so polled |
 | ES8311 | audio codec (playback/record) | I²S + I²C | — | no |
 | ES7210 + 2 microphones | microphone ADC | I²S + I²C | — | no |
 | Audio amplifier | speaker output, enable on GPIO46 | GPIO | — | no |
@@ -71,6 +71,19 @@ The firmware only enables the gauge and ADC, and sets the power-off bit. It does
 - Time is stored as **UTC**, in BCD registers 0x04–0x0A. The timezone is applied by the C library, so DST changes never write the RTC.
 - If the oscillator-stop flag (bit 7 of register 0x04) is set, or the date is implausible, the reading is rejected.
 - 24-hour mode is enforced through register 0x00.
+
+## QMI8658 usage (`main/imu.c`)
+
+| Register | Use |
+|---|---|
+| 0x00 WHO_AM_I | must read 0x05 |
+| 0x02 CTRL1 | bit 6 address auto-increment |
+| 0x03 CTRL2 | accelerometer ±4 g, 21 Hz low-power mode (0x1D) |
+| 0x08 CTRL7 | bit 0 accelerometer enable (off when raise-to-wake is off) |
+| 0x35–0x3A | AX, AY, AZ, 16-bit little endian, 8192 LSB/g at ±4 g |
+| 0x60 | soft reset (0xB0) |
+
+Measured orientation: lying face up, the sensor reads x ≈ 30, y ≈ 90, z ≈ −1026 mg. The screen therefore faces the sensor's −Z axis.
 
 ## AMOLED panel commands (`main/screen.c`)
 

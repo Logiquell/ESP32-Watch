@@ -41,7 +41,7 @@ Implemented and run on hardware:
   - Also checked at boot, before the display starts.
 - **Screen sleep/wake:**
   - Fades out after 30 s without touch (changeable on the watch).
-  - Wakes on touch or the BOOT button.
+  - Wakes on touch, the BOOT button, or a wrist raise.
   - While dark, the AMOLED controller is put into SLEEP IN, not just set to brightness 0.
 - **CPU power management:**
   - Dynamic frequency scaling between 40 and 240 MHz.
@@ -50,10 +50,14 @@ Implemented and run on hardware:
   - Logged every 60 s: reset reason, restart counter, PM lock and sleep-mode statistics, battery drain per unplugged run, and Wi-Fi attempts and radio-on time.
   - A copy of these statistics is kept in RTC memory and printed after the next restart.
   - Crash dumps are saved to a flash partition.
+- **Raise-to-wake (QMI8658 accelerometer):**
+  - While the screen is dark, the accelerometer is read at 10 Hz in its low-power mode. The IMU interrupt line isn't available, so it is polled.
+  - The watch wakes when the screen turns from facing away to facing you (gravity along the screen axis rises from below 300 mg to above 600 mg within 1.5 s, held for 200 ms). Requiring that transition keeps it from waking on a table.
+  - It can be switched on or off on the SETTINGS page. When off, the accelerometer is switched off too.
 - **Swipe navigation:**
   - Swipe left from the face to a STATUS page, then a SETTINGS page, and right to go back.
   - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
-  - The SETTINGS page sets brightness (10–100 %) and screen-off time (10 s–5 min) with −/+ buttons. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
+  - The SETTINGS page sets brightness (10–100 %) and screen-off time (10 s–5 min) with −/+ buttons, and has an on/off switch for raise-to-wake. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
   - The screen always wakes on the watch face.
 - **Two watch faces** (chosen at compile time):
   - A split-flap clock with an animated flip and glowing numerals.
@@ -68,7 +72,7 @@ Implemented and run on hardware:
 | Touch | FT3168 capacitive touch, I²C + interrupt | yes, for wake/activity and left/right swipes |
 | PMU | X-Powers AXP2101, I²C 0x34 | yes, own register-level driver |
 | RTC | NXP PCF85063, I²C 0x51 | yes, own driver |
-| IMU | QMI8658 6-axis | not yet |
+| IMU | QMI8658 6-axis | yes, accelerometer only (raise-to-wake), own driver |
 | Audio | ES8311 codec, ES7210 microphone ADC, two microphones | not used |
 | Button | BOOT (GPIO0) | yes, sleep/wake toggle |
 
@@ -154,6 +158,7 @@ Verified on hardware (recorded in commit messages):
 - The flip animation.
 - Swiping between the pages, and waking back onto the face.
 - Changing brightness and screen-off time on the watch, and keeping them after a restart.
+- Raise-to-wake: the sensor's Z axis was measured at −1026 mg lying face up, which set the axis sign. On the wrist, raises were detected and woke the screen about 0.1 s later, with no false wakes during the test. The battery cost hasn't been measured yet.
 
 Not yet verified:
 - **The low-battery power-off path.** The logic is implemented, but the battery has not been run down to the threshold on this firmware.
@@ -163,7 +168,8 @@ Not yet verified:
 
 Not implemented yet:
 
-- Raise-to-wake and step counting using the QMI8658's built-in motion detection.
+- Step counting using the QMI8658's built-in pedometer.
+- Battery run with raise-to-wake on, to measure its cost.
 - More on-watch settings, for example choosing the watch face (both faces would need to be compiled in). Timezone, NTP server and resync interval are still compile-time options in menuconfig.
 - Further standby reduction: identify which board peripherals draw current while the ESP32-S3 sleeps, and switch off unused rails through the AXP2101.
 - Direct current measurement (USB power meter or shunt) to back up the fuel-gauge figures, and a full-discharge battery-life test.

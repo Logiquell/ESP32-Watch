@@ -20,6 +20,13 @@ menu "Watch"
         range 5 100
         default 80
 
+    config WATCH_RAISE_TO_WAKE
+        bool "Raise to wake (default, can be changed on the watch)"
+        default y
+        help
+            Turn the screen on when the wrist is raised (QMI8658 accelerometer, polled at
+            10 Hz while the screen is dark).
+
     config WATCH_TIMEZONE
         string "Timezone (POSIX TZ string)"
         default "UTC0"

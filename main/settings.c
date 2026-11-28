@@ -10,6 +10,7 @@ static const char *TAG = "settings";
 #define NVS_NAMESPACE   "watch"
 #define KEY_BRIGHTNESS  "bright"
 #define KEY_TIMEOUT     "timeout"
+#define KEY_RAISE       "raise"
 #define SAVE_DELAY_MS   3000
 
 static settings_t s_pending;
@@ -19,6 +20,11 @@ void settings_load(settings_t *out)
 {
     out->brightness = CONFIG_WATCH_BRIGHTNESS;
     out->timeout_s = CONFIG_WATCH_SCREEN_TIMEOUT_S;
+#if CONFIG_WATCH_RAISE_TO_WAKE
+    out->raise_wake = true;
+#else
+    out->raise_wake = false;
+#endif
 
     esp_err_t err = nvs_flash_init(); /* also needed by Wi-Fi; a second init is a no-op */
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
@@ -38,8 +44,12 @@ void settings_load(settings_t *out)
     if (nvs_get_u16(h, KEY_TIMEOUT, &t) == ESP_OK) {
         out->timeout_s = t;
     }
+    if (nvs_get_u8(h, KEY_RAISE, &b) == ESP_OK) {
+        out->raise_wake = b != 0;
+    }
     nvs_close(h);
-    ESP_LOGI(TAG, "loaded: brightness %u%%, screen timeout %u s", out->brightness, out->timeout_s);
+    ESP_LOGI(TAG, "loaded: brightness %u%%, screen timeout %u s, raise to wake %s", out->brightness,
+             out->timeout_s, out->raise_wake ? "on" : "off");
 }
 
 static void save_now(lv_timer_t *t)
@@ -54,13 +64,16 @@ static void save_now(lv_timer_t *t)
             err = nvs_set_u16(h, KEY_TIMEOUT, s_pending.timeout_s);
         }
         if (err == ESP_OK) {
+            err = nvs_set_u8(h, KEY_RAISE, s_pending.raise_wake);
+        }
+        if (err == ESP_OK) {
             err = nvs_commit(h);
         }
         nvs_close(h);
     }
     if (err == ESP_OK) {
-        ESP_LOGI(TAG, "saved: brightness %u%%, screen timeout %u s", s_pending.brightness,
-                 s_pending.timeout_s);
+        ESP_LOGI(TAG, "saved: brightness %u%%, screen timeout %u s, raise to wake %s",
+                 s_pending.brightness, s_pending.timeout_s, s_pending.raise_wake ? "on" : "off");
     } else {
         ESP_LOGW(TAG, "could not save settings (%s)", esp_err_to_name(err));
     }

@@ -11,6 +11,7 @@
 #include "lvgl.h"
 #include "bsp/esp-bsp.h"
 #include "bsp/display.h"
+#include "raise.h"
 
 static const char *TAG = "screen";
 
@@ -167,6 +168,7 @@ static void go_to_sleep(void)
         return;
     }
     s_awake = false;
+    raise_reset(); /* only a raise that starts after this counts */
     ESP_LOGI(TAG, "sleep");
     fade_to(s_brightness, 0, FADE_OUT_MS, fade_out_done);
 }
@@ -230,6 +232,8 @@ static void poll(lv_timer_t *timer)
         }
     } else if (idle_ms < 2 * POLL_MS) {
         wake_up(); /* touch while asleep */
+    } else if (raise_check()) {
+        wake_up(); /* wrist raised */
     }
 }
 
