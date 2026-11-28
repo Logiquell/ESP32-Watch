@@ -40,7 +40,7 @@ Implemented and run on hardware:
   - Shows "LO", then switches the watch off through the AXP2101.
   - Also checked at boot, before the display starts.
 - **Screen sleep/wake:**
-  - Fades out after 30 s without touch (configurable).
+  - Fades out after 30 s without touch (changeable on the watch).
   - Wakes on touch or the BOOT button.
   - While dark, the AMOLED controller is put into SLEEP IN, not just set to brightness 0.
 - **CPU power management:**
@@ -51,8 +51,9 @@ Implemented and run on hardware:
   - A copy of these statistics is kept in RTC memory and printed after the next restart.
   - Crash dumps are saved to a flash partition.
 - **Swipe navigation:**
-  - Swipe left from the face to a STATUS page, and right to go back.
+  - Swipe left from the face to a STATUS page, then a SETTINGS page, and right to go back.
   - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
+  - The SETTINGS page sets brightness (10–100 %) and screen-off time (10 s–5 min) with −/+ buttons. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
   - The screen always wakes on the watch face.
 - **Two watch faces** (chosen at compile time):
   - A split-flap clock with an animated flip and glowing numerals.
@@ -151,7 +152,8 @@ Verified on hardware (recorded in commit messages):
 - No SPI errors and no leftover pixels across repeated wakes.
 - Sleep/wake by timeout, touch and BOOT on battery.
 - The flip animation.
-- Swiping between the face and the STATUS page, and waking back onto the face.
+- Swiping between the pages, and waking back onto the face.
+- Changing brightness and screen-off time on the watch, and keeping them after a restart.
 
 Not yet verified:
 - **The low-battery power-off path.** The logic is implemented, but the battery has not been run down to the threshold on this firmware.
@@ -162,7 +164,7 @@ Not yet verified:
 Not implemented yet:
 
 - Raise-to-wake and step counting using the QMI8658's built-in motion detection.
-- An on-watch settings page, added to the swipe navigation. Settings are currently compile-time options in menuconfig.
+- More on-watch settings, for example choosing the watch face (both faces would need to be compiled in). Timezone, NTP server and resync interval are still compile-time options in menuconfig.
 - Further standby reduction: identify which board peripherals draw current while the ESP32-S3 sleeps, and switch off unused rails through the AXP2101.
 - Direct current measurement (USB power meter or shunt) to back up the fuel-gauge figures, and a full-discharge battery-life test.
 - Further features such as a stopwatch, an alarm and weather.
@@ -181,7 +183,7 @@ Requirements: ESP-IDF v5.4 installed in `%USERPROFILE%\esp\v5.4\esp-idf` (the de
    ```
 
    From PowerShell, `. .\env.ps1` does the same, if script execution is allowed. Windows blocks scripts by default, so use `cmd` and `env.bat`.
-3. Configure the watch with `idf.py menuconfig` → **Watch**:
+3. Configure the defaults with `idf.py menuconfig` → **Watch**. Brightness and screen timeout can also be changed on the watch, and a value saved there overrides the menuconfig default:
    - watch face
    - screen timeout
    - brightness

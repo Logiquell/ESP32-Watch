@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 /*
  * Screen sleep / wake.
@@ -12,3 +13,9 @@
 void screen_init(void (*on_wake)(void));
 
 bool screen_is_awake(void);
+
+/* Runtime settings (start at the menuconfig defaults). Call with the LVGL lock held. */
+void screen_set_brightness(int pct);      /* 5-100 %, applied at once if the screen is on */
+void screen_set_timeout_s(uint32_t seconds);
+int screen_brightness(void);
+uint32_t screen_timeout_s(void);

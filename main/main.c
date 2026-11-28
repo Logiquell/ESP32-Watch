@@ -31,6 +31,7 @@
 #include "rtc.h"
 #include "face.h"
 #include "pages.h"
+#include "settings.h"
 
 static const char *TAG = "watch";
 
@@ -315,6 +316,9 @@ void app_main(void)
     tzset();
     bool time_known = seed_time();
 
+    settings_t settings;
+    settings_load(&settings); /* brightness / timeout changed on the watch, kept in NVS */
+
     /*
      * The BSP's LVGL draw buffer lives in PSRAM, so the SPI driver copies each flush into
      * a temporary internal DMA buffer of the same size. sdkconfig.defaults sets
@@ -330,12 +334,14 @@ void app_main(void)
 
     bsp_display_lock(0);
     face_create();
-    pages_init();          /* swipe left/right between the face and the other pages */
+    pages_init(&settings); /* swipe left/right between the face and the other pages */
     battery_tick(NULL);
     face_tick(NULL);
     lv_timer_create(face_tick, 250, NULL);
     lv_timer_create(battery_tick, 5000, NULL);
     screen_init(on_screen_wake);
+    screen_set_brightness(settings.brightness);
+    screen_set_timeout_s(settings.timeout_s);
     bsp_display_unlock();
 
     ESP_LOGI(TAG, "watch face running");

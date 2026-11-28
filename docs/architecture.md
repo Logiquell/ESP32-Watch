@@ -13,6 +13,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 1,800 lines of C. On
 | `wifi_time.c/.h` | Wi-Fi + SNTP sync task, sync policy (charge-only), statistics |
 | `pages.c/.h` | Page navigation: the watch face plus extra full-screen pages, switched by left/right swipe gestures; returns to the face on wake |
 | `page_info.c/.h` | STATUS page: battery, power source, last sync, Wi-Fi state, uptime |
+| `page_settings.c/.h` | SETTINGS page: brightness and screen timeout with −/+ buttons |
+| `settings.c/.h` | Loads settings from NVS at boot (menuconfig defaults otherwise); saves 3 s after the last change |
 | `face.h` | Interface every watch face implements |
 | `face_flip.c` | Split-flap face (default) |
 | `face_lcd.c` | Seven-segment LCD face |
@@ -31,10 +33,11 @@ Project-level configuration:
    - Update the restart counter (`RTC_NOINIT_ATTR`, survives resets but not a power-on).
    - Print the diagnostics snapshot saved before the last reset.
 2. **Battery check before the display starts.** `battery_init()`, then `battery_read()`. If the battery is critical, power off immediately. This prevents a brownout loop.
-3. **Time.**
+3. **Time and settings.**
    - Set `TZ`.
    - `seed_time()` reads the RTC. If the RTC is invalid, it falls back to the compile timestamp.
    - The result (`time_known`) is passed to the Wi-Fi module.
+   - `settings_load()` initialises NVS and reads the saved brightness and timeout.
 4. **Display.**
    - `bsp_display_start()` initialises QSPI, the panel, touch, I²C and the LVGL task.
    - `use_tickless_lvgl_clock()` replaces the port's 5 ms tick timer with an `esp_timer`-based clock.
@@ -65,6 +68,8 @@ Execution contexts:
     - Gestures are ignored while the screen is dark, so a touch then only wakes it.
     - A 1 s timer refreshes the visible page.
     - `on_screen_wake()` calls `pages_show_face()`, so the watch always wakes on the face.
+    - After a swipe is recognised, `lv_indev_wait_release()` stops the same touch from also pressing a button.
+    - The settings buttons ignore a tap unless the screen is awake and their page is showing, so the touch that wakes the screen never changes a setting.
 - **`wifi_time` task** (priority 3): once a minute, decides whether a sync is due, then runs `sync_once()` (blocking, up to ~45 s).
 - **Wi-Fi/LwIP/event tasks** (ESP-IDF).
 

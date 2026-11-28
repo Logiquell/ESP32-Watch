@@ -24,6 +24,8 @@ static const char *TAG = "screen";
 #define DARK_TOUCH_MS    100
 
 static bool s_awake = true;
+static int s_brightness = CONFIG_WATCH_BRIGHTNESS;          /* % while on; changeable at runtime */
+static uint32_t s_timeout_s = CONFIG_WATCH_SCREEN_TIMEOUT_S;
 static bool s_btn_was_down;
 static void (*s_on_wake)(void);
 static lv_anim_t s_fade;
@@ -38,6 +40,8 @@ static uint32_t s_refr_period_awake;
 static uint32_t s_touch_period_awake;
 
 bool screen_is_awake(void) { return s_awake; }
+int screen_brightness(void) { return s_brightness; }
+uint32_t screen_timeout_s(void) { return s_timeout_s; }
 
 /* ---- AMOLED panel sleep -------------------------------------------------------------
  * Brightness 0 only darkens the pixels; the panel's driver chip keeps running and draws
@@ -164,7 +168,7 @@ static void go_to_sleep(void)
     }
     s_awake = false;
     ESP_LOGI(TAG, "sleep");
-    fade_to(CONFIG_WATCH_BRIGHTNESS, 0, FADE_OUT_MS, fade_out_done);
+    fade_to(s_brightness, 0, FADE_OUT_MS, fade_out_done);
 }
 
 static void wake_up(void)
@@ -185,7 +189,22 @@ static void wake_up(void)
         s_on_wake(); /* refresh content before it becomes visible */
     }
     lv_obj_invalidate(lv_screen_active()); /* full redraw after sleep, in case the panel lost anything */
-    fade_to(0, CONFIG_WATCH_BRIGHTNESS, FADE_IN_MS, NULL);
+    fade_to(0, s_brightness, FADE_IN_MS, NULL);
+}
+
+void screen_set_brightness(int pct)
+{
+    s_brightness = pct < 5 ? 5 : pct > 100 ? 100 : pct;
+    /* apply now if lit and not mid-fade; a running fade-in ends at the old value, so stop it */
+    if (s_awake) {
+        lv_anim_delete(&s_fade_var, set_brightness);
+        bsp_display_brightness_set(s_brightness);
+    }
+}
+
+void screen_set_timeout_s(uint32_t seconds)
+{
+    s_timeout_s = seconds < 3 ? 3 : seconds;
 }
 
 /* Runs in the LVGL task. */
@@ -206,7 +225,7 @@ static void poll(lv_timer_t *timer)
 
     uint32_t idle_ms = lv_display_get_inactive_time(NULL);
     if (s_awake) {
-        if (idle_ms > CONFIG_WATCH_SCREEN_TIMEOUT_S * 1000U) {
+        if (idle_ms > s_timeout_s * 1000U) {
             go_to_sleep();
         }
     } else if (idle_ms < 2 * POLL_MS) {
@@ -264,6 +283,6 @@ void screen_init(void (*on_wake)(void))
     pm_init();
     panel_handles_init();
 
-    bsp_display_brightness_set(CONFIG_WATCH_BRIGHTNESS);
+    bsp_display_brightness_set(s_brightness);
     lv_timer_create(poll, POLL_MS, NULL);
 }

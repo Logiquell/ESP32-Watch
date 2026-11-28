@@ -19,7 +19,8 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 | 18 Nov | 4b1867d | Split-flap face (now default) | boots clean, animation checked |
 | 19 Nov | 9a10a08 | Fix 2-minute Wi-Fi resync; remove LVGL 5 ms tick; battery diagnostics | light sleep 88 %, ~8 %/h |
 | 19 Nov | 1f6996b | Panel SLEEP IN; DFS-only CPU while screen on; charge-only Wi-Fi | 100 → 87 % in 236 min, light sleep 97 % |
-| 28 Nov | (this commit) | Swipe navigation between pages; STATUS page | swipes, slide animation and wake-to-face checked on the watch |
+| 28 Nov | fbd2ca6 | Swipe navigation between pages; STATUS page | swipes, slide animation and wake-to-face checked on the watch |
+| 28 Nov | (this commit) | SETTINGS page: brightness and screen timeout, saved in NVS | changes apply at once and survive a restart |
 
 ## Troubleshooting case studies
 
@@ -80,7 +81,7 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 | Own minimal AXP2101/PCF85063 drivers instead of a library | only a few registers needed; behaviour fully visible | covers only the features used |
 | 20-line draw buffer | always fits the internal DMA bounce buffer | more flush overhead per frame |
 | Faces chosen at compile time | simple; one face in memory | switching requires reflashing |
-| Settings in menuconfig | no UI yet | not changeable on the watch |
+| Brightness/timeout on the watch, other settings in menuconfig | the two most-changed settings first; NVS writes debounced (3 s) to limit flash wear | timezone, NTP server and face still need a reflash |
 | Flash configured as 16 MB of 32 MB | matches Waveshare's demo configuration | half the flash unused |
 
 ## Testing method

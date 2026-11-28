@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "screen.h"
 #include "page_info.h"
+#include "page_settings.h"
 
 static const char *TAG = "pages";
 
@@ -15,7 +16,7 @@ typedef struct {
     void (*refresh)(void); /* called every second while the page is shown, may be NULL */
 } page_t;
 
-enum { PAGE_FACE, PAGE_INFO, PAGE_COUNT };
+enum { PAGE_FACE, PAGE_INFO, PAGE_SETTINGS, PAGE_COUNT };
 
 static page_t s_pages[PAGE_COUNT];
 static int s_current = PAGE_FACE;
@@ -43,7 +44,11 @@ static void on_gesture(lv_event_t *e)
     if (!screen_is_awake()) {
         return; /* a touch on the dark screen only wakes it */
     }
-    lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_active());
+    lv_indev_t *indev = lv_indev_active();
+    lv_dir_t dir = lv_indev_get_gesture_dir(indev);
+    if (dir == LV_DIR_LEFT || dir == LV_DIR_RIGHT) {
+        lv_indev_wait_release(indev); /* a swipe that started on a button must not also tap it */
+    }
     if (dir == LV_DIR_LEFT) {
         show(s_current + 1, LV_SCREEN_LOAD_ANIM_MOVE_LEFT);
     } else if (dir == LV_DIR_RIGHT) {
@@ -66,7 +71,7 @@ static lv_obj_t *new_page_screen(void)
     return scr;
 }
 
-void pages_init(void)
+void pages_init(const settings_t *settings)
 {
     s_pages[PAGE_FACE].scr = lv_screen_active(); /* the face built itself here */
     lv_obj_remove_flag(s_pages[PAGE_FACE].scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -74,6 +79,9 @@ void pages_init(void)
     s_pages[PAGE_INFO].scr = new_page_screen();
     s_pages[PAGE_INFO].refresh = page_info_refresh;
     page_info_create(s_pages[PAGE_INFO].scr);
+
+    s_pages[PAGE_SETTINGS].scr = new_page_screen();
+    page_settings_create(s_pages[PAGE_SETTINGS].scr, settings);
 
     for (int i = 0; i < PAGE_COUNT; i++) {
         lv_obj_add_event_cb(s_pages[i].scr, on_gesture, LV_EVENT_GESTURE, NULL);
