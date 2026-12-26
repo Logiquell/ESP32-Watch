@@ -46,6 +46,20 @@ static void show_values(void)
     lv_label_set_text(s_val_face, face_name(s_set.face));
 }
 
+static void change_face(int delta)
+{
+    s_set.face = (uint8_t)((s_set.face + delta + FACE_COUNT) % FACE_COUNT); /* wraps around */
+    pages_set_face(face_select(s_set.face));
+}
+
+const char *page_settings_next_face(void)
+{
+    change_face(1);
+    show_values();
+    settings_save_later(&s_set);
+    return face_name(s_set.face);
+}
+
 static void on_button(lv_event_t *e)
 {
     /* Ignore a tap that only woke the screen (it now shows the face, not this page). */
@@ -64,8 +78,7 @@ static void on_button(lv_event_t *e)
         s_set.brightness = (uint8_t)b;
         screen_set_brightness(b);
     } else if (row == ROW_FACE) {
-        s_set.face = (uint8_t)((s_set.face + delta + FACE_COUNT) % FACE_COUNT); /* wraps around */
-        pages_set_face(face_select(s_set.face));
+        change_face(delta);
     } else {
         int i = s_timeout_idx + delta;
         if (i < 0 || i >= (int)TIMEOUT_COUNT) {

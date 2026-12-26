@@ -7,7 +7,8 @@
 #include "wifi_time.h"
 
 /*
- * Watch faces. All are compiled in; one is current, picked on the SETTINGS page:
+ * Watch faces. All are compiled in; one is current, picked on the SETTINGS page or by
+ * holding a finger on the face:
  *   face_flip.c    - vintage flip clock with radium-glow numerals (default)
  *   face_lcd.c     - 80s digital LCD
  *   face_decimal.c - analog decimal (10-hour) dial, with normal time in digits

@@ -6,6 +6,7 @@
 /*
  * Page navigation: the watch face plus extra full-screen pages, switched by swiping
  * left / right. Page order: [watch face] [status] [settings]
+ * Holding a finger on the watch face switches to the next face.
  * The screen always comes back on showing the watch face.
  * All functions run with the LVGL lock held (e.g. from an LVGL timer or event).
  */

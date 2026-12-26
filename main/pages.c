@@ -12,6 +12,9 @@ static const char *TAG = "pages";
 #define SLIDE_MS        160  /* LVGL ignores touches while a page slides, so keep it short */
 #define SWIPE_PX        30   /* sideways distance from the first touch that counts as a swipe */
 #define INFO_REFRESH_MS 1000
+#define HOLD_MS         600  /* hold the watch face this long for the next one */
+#define HOLD_MOVE_PX    15   /* a finger that has moved further is a slow swipe, not a hold */
+#define NAME_MS         1200 /* how long the new face's name is shown */
 
 typedef struct {
     lv_obj_t *scr;
@@ -39,6 +42,40 @@ static void show(int index, lv_screen_load_anim_t anim)
     }
 }
 
+/* Show the name of a newly picked face for a moment, on top of everything. */
+static lv_obj_t *s_name;
+static lv_timer_t *s_name_timer;
+
+static void name_hide_cb(lv_timer_t *t)
+{
+    lv_obj_add_flag(s_name, LV_OBJ_FLAG_HIDDEN);
+    lv_timer_pause(t);
+}
+
+static void name_create(void)
+{
+    s_name = lv_label_create(lv_layer_top());
+    lv_obj_set_style_text_font(s_name, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(s_name, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_bg_color(s_name, lv_color_hex(0x303030), 0);
+    lv_obj_set_style_bg_opa(s_name, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(s_name, 16, 0);
+    lv_obj_set_style_pad_hor(s_name, 22, 0);
+    lv_obj_set_style_pad_ver(s_name, 10, 0);
+    lv_obj_align(s_name, LV_ALIGN_BOTTOM_MID, 0, -56);
+    lv_obj_add_flag(s_name, LV_OBJ_FLAG_HIDDEN);
+    s_name_timer = lv_timer_create(name_hide_cb, NAME_MS, NULL);
+    lv_timer_pause(s_name_timer);
+}
+
+static void name_show(const char *name)
+{
+    lv_label_set_text(s_name, name);
+    lv_obj_remove_flag(s_name, LV_OBJ_FLAG_HIDDEN);
+    lv_timer_reset(s_name_timer);
+    lv_timer_resume(s_name_timer);
+}
+
 /*
  * Swipe left = next page (content moves left), swipe right = previous page.
  *
@@ -47,7 +84,7 @@ static void show(int index, lv_screen_load_anim_t anim)
  * were lost, and a swipe that began slightly up or down was taken as vertical for good.
  */
 static lv_point_t s_touch_start;
-static bool s_swipe_armed;
+static bool s_swipe_armed; /* this touch hasn't done anything yet */
 
 static void on_touch(lv_event_t *e)
 {
@@ -62,8 +99,16 @@ static void on_touch(lv_event_t *e)
         s_swipe_armed = screen_is_awake(); /* a touch on the dark screen only wakes it */
         return;
     }
-    /* LV_EVENT_PRESSING: sent for every reading while the finger is down */
     int dx = p.x - s_touch_start.x, dy = p.y - s_touch_start.y;
+    if (lv_event_get_code(e) == LV_EVENT_LONG_PRESSED) {
+        if (s_swipe_armed && s_current == PAGE_FACE && abs(dx) < HOLD_MOVE_PX && abs(dy) < HOLD_MOVE_PX) {
+            s_swipe_armed = false; /* one face per hold */
+            lv_indev_wait_release(indev);
+            name_show(page_settings_next_face());
+        }
+        return;
+    }
+    /* LV_EVENT_PRESSING: sent for every reading while the finger is down */
     if (!s_swipe_armed || abs(dx) < SWIPE_PX || abs(dx) <= abs(dy)) {
         return;
     }
@@ -76,12 +121,13 @@ static void on_touch(lv_event_t *e)
     }
 }
 
-/* Listen for swipes anywhere on a page, including those that start on a button. */
+/* Listen for swipes and holds anywhere on a page, including those that start on a button. */
 static void watch_swipes(lv_obj_t *scr)
 {
-    lv_obj_remove_event_cb(scr, on_touch); /* a face picked before already has it (removes both) */
+    lv_obj_remove_event_cb(scr, on_touch); /* a face picked before already has it (removes all three) */
     lv_obj_add_event_cb(scr, on_touch, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(scr, on_touch, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(scr, on_touch, LV_EVENT_LONG_PRESSED, NULL);
     for (uint32_t i = 0; i < lv_obj_get_child_count(scr); i++) {
         lv_obj_add_flag(lv_obj_get_child(scr, i), LV_OBJ_FLAG_EVENT_BUBBLE);
     }
@@ -117,8 +163,12 @@ void pages_init(const settings_t *settings)
     for (int i = 0; i < PAGE_COUNT; i++) {
         watch_swipes(s_pages[i].scr);
     }
+    name_create();
+    for (lv_indev_t *i = lv_indev_get_next(NULL); i; i = lv_indev_get_next(i)) {
+        lv_indev_set_long_press_time(i, HOLD_MS);
+    }
     lv_timer_create(refresh_tick, INFO_REFRESH_MS, NULL);
-    ESP_LOGI(TAG, "%d pages, swipe left/right to switch", PAGE_COUNT);
+    ESP_LOGI(TAG, "%d pages, swipe left/right to switch, hold the face to change it", PAGE_COUNT);
 }
 
 void pages_show_face(void)
