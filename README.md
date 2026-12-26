@@ -143,6 +143,8 @@ Each item is documented in the commit history (hash in brackets). Details are in
 | Linker error: multiple definition of `rtc_init` | ESP-IDF already defines `rtc_init()` | The RTC driver API is prefixed `ext_rtc_*`. [3bbb1da] |
 | Swipes between pages were often ignored | LVGL's gesture detection restarts whenever one touch reading moves less than 3 px, and fixes the direction as soon as 50 px are covered. Slow, uneven or slanted swipes were lost. | Swipe measured from the first touch point: 30 px sideways, and more sideways than vertical, at any speed. [02a1fe1] |
 | After running flat, the watch showed a green and white screen and sent nothing over USB until a full power-off | Partly known. A core dump from that morning shows a crash in LVGL: a drawing thread read a rounded-corner cache entry that had been zeroed. Why the watch then stayed stuck is not known. | LVGL's cache cleanup, which doesn't check for entries in use, is replaced at link time [8b822c4]. A review also found two faults in the low-battery shutdown, now fixed but **not yet tested** [1c99635]. |
+| After changing watch faces, the screen stopped updating while the firmware kept running | Every screen transfer failed. Most likely the glyph caches of all visited faces had filled internal RAM, leaving no 16 KB block for the transfer; free memory wasn't measured. | Allocations over 256 bytes go to PSRAM, and faces share fonts. [1aa0810] |
+| That fix made the watch restart in a loop | The BSP registers RGB-panel callbacks on this SPI panel, which writes 20 bytes past the end of the driver's 76-byte structure at every start. The new memory layout put heap data there. | The call is replaced at link time. Heap check passes at boot. [1aa0810] |
 
 ## 7. Current Development Status
 

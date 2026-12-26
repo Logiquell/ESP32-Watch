@@ -30,6 +30,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 26 Dec | fa1b7d2 | Wandering hours face | checked on the watch; change of hour seen only in a PC preview |
 | 26 Dec | b4a5023 | Hold the watch face to change it | checked on the watch |
 | 26 Dec | 661b5e2 | Lazy watch face | checked on the watch; phrases and remarks tested on a PC |
+| 26 Dec | 1aa0810 | Block heap corruption by the BSP; face data in PSRAM; shared fonts | heap check ok at boot; faces changed by hand without trouble; memory use after changing faces **not measured** |
 
 ## Troubleshooting case studies
 
@@ -98,6 +99,17 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 - **Fix (02a1fe1):** `pages.c` measures the distance from the first touch point and accepts 30 px sideways if that is more than the vertical distance, at any speed.
 - **Remaining limit:** LVGL ignores touches while a page slides. The slide was shortened from 220 to 160 ms, but a second swipe started during it can still be missed.
 
+### 8. Screen stopped updating after changing faces, then a restart loop
+
+- **Symptom:** the screen failed while changing watch faces. The firmware was still running, but every strip of a full redraw logged `spi transmit (queue) color failed`.
+- **Probable cause:** each flush needs a 16 KB internal DMA block. Each visited face stays in memory with its own fonts and glyph caches, and `malloc()` put blocks up to 16 KB in internal RAM. The glyphs of all faces come to an estimated 210 KB, against about 250 KB free at boot, before Wi-Fi. Free memory at the time of the failure was not recorded.
+- **Fix, first attempt:** `heap_caps_malloc_extmem_enable(256)` at start sends larger blocks to PSRAM, and `dial_font()` shares fonts of the same size. The watch then crashed at every boot, while walking the heap for a log line.
+- **Cause of the boot crash:** the core dump had a code address, `lvgl_port_flush_rgb_vsync_ready_callback`, where a heap block size should be. The BSP adds this SPI display with `lvgl_port_add_disp_rgb()`. That casts the driver's 76-byte `sh8601_panel_t` to a 320-byte `esp_rgb_panel_t` and writes 20 bytes at offset 272, outside the allocation. The same call was made at every earlier start, with no visible effect at boot.
+- **Fix:** the linker replaces `esp_lcd_rgb_panel_register_event_callbacks()` with a function that does nothing (`lib_fixes.c`). There is no RGB panel, so the callbacks were never used.
+- **Checked:** the replacement is in the binary, the watch boots, and the heap check passes at boot with the first face. The faces were then changed by hand without trouble.
+- **Not checked:** heap state and free memory after visiting all faces. The recording of that test was empty, because USB serial had stopped after light sleep. The firmware logs both at every face change.
+- **Possible link:** this corruption may have played a part in the crash in case 6. That is not proven.
+
 ## Design decisions and trade-offs
 
 | Decision | Reason | Cost / limitation |
@@ -107,7 +119,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | RTC stores UTC | DST and timezone changes never need an RTC write | — |
 | Own minimal AXP2101/PCF85063 drivers instead of a library | only a few registers needed; behaviour fully visible | covers only the features used |
 | 20-line draw buffer | always fits the internal DMA bounce buffer | more flush overhead per frame |
-| All faces compiled in, created on first use | switch on the watch without reflashing | more flash; each face used stays in memory until restart |
+| All faces compiled in, created on first use | switch on the watch without reflashing | more flash; each face used stays in memory until restart, mostly in PSRAM |
 | Raise-to-wake by polling at 10 Hz, not by IMU interrupt | the BSP defines no IMU interrupt pin; the chip already wakes at 10 Hz for touch, so polling adds little | an unconfirmed small cost per wake-up; using the QMI8658's own motion interrupt would need the INT wiring |
 | Face, brightness, timeout and raise-to-wake on the watch, other settings in menuconfig | the most-changed settings first; NVS writes debounced (3 s) to limit flash wear | timezone, NTP server and resync interval still need a reflash |
 | Flash configured as 16 MB of 32 MB | matches Waveshare's demo configuration | half the flash unused |

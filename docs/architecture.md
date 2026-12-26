@@ -29,7 +29,7 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `daylight.c/.h` | Solar noon and whether the sun is up, at the configured place |
 | `dial.c/.h` | Drawing code and text fields shared by the analog faces |
 | `sun.h` | Sun position and length of day; no ESP-IDF dependencies, so it can be tested on a PC |
-| `lvgl_fix.c` | Link-time workaround for a crash in LVGL 9.5.0 |
+| `lib_fixes.c` | Link-time workarounds: heap corruption by the BSP at start, and a crash in LVGL 9.5.0 |
 | `assets/nixie.bin` | Nixie tube images, drawn by `tools/nixie_gen.py` |
 | `decimal_time.h` | Decimal-time hand angles: integer maths with no ESP-IDF dependencies, so it can be tested on a PC |
 | `Kconfig.projbuild` | menuconfig "Watch" menu |
