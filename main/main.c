@@ -2,7 +2,8 @@
  * ESP32-S3 AMOLED 2.06" watch.
  *
  * Watch face picked on the SETTINGS page: vintage flip clock (face_flip.c, default),
- * 80s digital LCD (face_lcd.c) or analog decimal time (face_decimal.c).
+ * 80s digital LCD (face_lcd.c), analog decimal time (face_decimal.c), analog 24-hour
+ * dial with daylight (face_24h.c) or Nixie tubes (face_nixie.c).
  * Time comes from the PCF85063 RTC at boot (or the build time if the RTC lost
  * power), then syncs over Wi-Fi (NTP), which also updates the RTC.
  */

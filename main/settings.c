@@ -29,6 +29,10 @@ void settings_load(settings_t *out)
 #endif
 #if CONFIG_WATCH_FACE_DECIMAL
     out->face = FACE_DECIMAL;
+#elif CONFIG_WATCH_FACE_24H
+    out->face = FACE_24H;
+#elif CONFIG_WATCH_FACE_NIXIE
+    out->face = FACE_NIXIE;
 #elif CONFIG_WATCH_FACE_LCD
     out->face = FACE_LCD;
 #else

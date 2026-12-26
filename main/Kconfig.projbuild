@@ -10,6 +10,10 @@ menu "Watch"
             bool "80s digital LCD"
         config WATCH_FACE_DECIMAL
             bool "Analog decimal time (10-hour dial)"
+        config WATCH_FACE_24H
+            bool "Analog 24-hour dial with daylight"
+        config WATCH_FACE_NIXIE
+            bool "Nixie tubes"
     endchoice
 
     config WATCH_SCREEN_TIMEOUT_S
@@ -39,6 +43,18 @@ menu "Watch"
               CET-1CEST,M3.5.0,M10.5.0/3        (Central Europe)
               EST5EDT,M3.2.0,M11.1.0            (US Eastern)
               PST8PDT,M3.2.0,M11.1.0            (US Pacific)
+
+    config WATCH_LATITUDE_X100
+        int "Latitude in hundredths of a degree (north positive)"
+        range -8900 8900
+        default 6415
+        help
+            Place whose daylight the 24-hour face shows. Default: Reykjavik (64.15 N, 21.94 W).
+
+    config WATCH_LONGITUDE_X100
+        int "Longitude in hundredths of a degree (east positive)"
+        range -18000 18000
+        default -2194
 
     config WATCH_NTP_SERVER
         string "NTP server"
