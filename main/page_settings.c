@@ -1,12 +1,14 @@
 /*
- * Settings page: brightness and screen timeout, changed with -/+ buttons, applied at once
- * and saved to NVS a few seconds after the last change.
+ * Settings page: brightness, screen timeout and watch face, changed with -/+ buttons, and a
+ * raise-to-wake switch. Applied at once and saved to NVS a few seconds after the last change.
  */
 #include "page_settings.h"
 
 #include <stdio.h>
 #include "screen.h"
 #include "raise.h"
+#include "face.h"
+#include "pages.h"
 
 #define COL_BG      0x000000
 #define COL_TEXT    0xD8F8BC  /* pale radium green, as on the flip face */
@@ -14,9 +16,9 @@
 #define COL_BTN     0x13301A
 #define COL_BTN_PR  0x2E6B38  /* pressed */
 
-#define BTN_W       96
+#define BTN_W       84
 #define BTN_H       72
-#define BTN_X       52        /* from the left / right edge, clear of the rounded corners */
+#define BTN_X       38        /* from the left / right edge, clear of the rounded corners */
 
 #define BRIGHT_MIN  10
 #define BRIGHT_MAX  100
@@ -25,10 +27,10 @@
 static const uint16_t TIMEOUTS[] = {10, 15, 30, 60, 120, 300};
 #define TIMEOUT_COUNT (sizeof(TIMEOUTS) / sizeof(TIMEOUTS[0]))
 
-enum { ROW_BRIGHT, ROW_TIMEOUT };
+enum { ROW_BRIGHT, ROW_TIMEOUT, ROW_FACE };
 
 static lv_obj_t *s_scr;
-static lv_obj_t *s_val_bright, *s_val_timeout;
+static lv_obj_t *s_val_bright, *s_val_timeout, *s_val_face;
 static lv_obj_t *s_raise_sw;
 static settings_t s_set;
 static int s_timeout_idx;
@@ -41,6 +43,7 @@ static void show_values(void)
     } else {
         lv_label_set_text_fmt(s_val_timeout, "%u min", s_set.timeout_s / 60);
     }
+    lv_label_set_text(s_val_face, face_name(s_set.face));
 }
 
 static void on_button(lv_event_t *e)
@@ -60,6 +63,9 @@ static void on_button(lv_event_t *e)
         }
         s_set.brightness = (uint8_t)b;
         screen_set_brightness(b);
+    } else if (row == ROW_FACE) {
+        s_set.face = (uint8_t)((s_set.face + delta + FACE_COUNT) % FACE_COUNT); /* wraps around */
+        pages_set_face(face_select(s_set.face));
     } else {
         int i = s_timeout_idx + delta;
         if (i < 0 || i >= (int)TIMEOUT_COUNT) {
@@ -117,13 +123,14 @@ static void button(lv_obj_t *parent, int row, bool plus, int y)
     lv_obj_center(label(b, &lv_font_montserrat_48, COL_TEXT, plus ? "+" : "-"));
 }
 
+/* One row: [-]  name over value  [+] */
 static lv_obj_t *setting_row(lv_obj_t *scr, int row, const char *name, int y)
 {
-    lv_obj_align(label(scr, &lv_font_montserrat_20, COL_KEY, name), LV_ALIGN_TOP_MID, 0, y);
-    button(scr, row, false, y + 36);
-    button(scr, row, true, y + 36);
+    button(scr, row, false, y);
+    button(scr, row, true, y);
+    lv_obj_align(label(scr, &lv_font_montserrat_20, COL_KEY, name), LV_ALIGN_TOP_MID, 0, y + 6);
     lv_obj_t *value = label(scr, &lv_font_montserrat_28, COL_TEXT, "-");
-    lv_obj_align(value, LV_ALIGN_TOP_MID, 0, y + 36 + (BTN_H - 28) / 2);
+    lv_obj_align(value, LV_ALIGN_TOP_MID, 0, y + 34);
     return value;
 }
 
@@ -142,19 +149,20 @@ void page_settings_create(lv_obj_t *scr, const settings_t *initial)
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
 
     lv_obj_t *title = label(scr, &lv_font_montserrat_28, COL_TEXT, "SETTINGS");
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 36);
 
-    s_val_bright = setting_row(scr, ROW_BRIGHT, "Brightness", 100);
-    s_val_timeout = setting_row(scr, ROW_TIMEOUT, "Screen off after", 218);
+    s_val_bright = setting_row(scr, ROW_BRIGHT, "Brightness", 88);
+    s_val_timeout = setting_row(scr, ROW_TIMEOUT, "Screen off", 176);
+    s_val_face = setting_row(scr, ROW_FACE, "Face", 264);
     show_values();
 
     /* Raise to wake: on/off switch */
     lv_obj_align(label(scr, &lv_font_montserrat_20, COL_KEY,
                        raise_available() ? "Raise to wake" : "Raise to wake (no IMU)"),
-                 LV_ALIGN_TOP_MID, 0, 336);
+                 LV_ALIGN_TOP_MID, 0, 352);
     s_raise_sw = lv_switch_create(scr);
     lv_obj_set_size(s_raise_sw, 110, 56);
-    lv_obj_align(s_raise_sw, LV_ALIGN_TOP_MID, 0, 372);
+    lv_obj_align(s_raise_sw, LV_ALIGN_TOP_MID, 0, 384);
     lv_obj_set_style_bg_color(s_raise_sw, lv_color_hex(COL_BTN), LV_PART_MAIN);
     lv_obj_set_style_border_color(s_raise_sw, lv_color_hex(COL_TEXT), LV_PART_MAIN);
     lv_obj_set_style_border_width(s_raise_sw, 2, LV_PART_MAIN);

@@ -9,9 +9,6 @@
  *
  * Font: Ubuntu Medium TTF, embedded from the LVGL package and rendered with Tiny TTF.
  */
-#include "sdkconfig.h"
-#if CONFIG_WATCH_FACE_FLIP
-
 #include "face.h"
 
 #include <stdio.h>
@@ -272,7 +269,7 @@ static lv_obj_t *dim_label(lv_obj_t *parent, const lv_font_t *font)
 }
 
 /* ---- Face API --------------------------------------------------------------------- */
-void face_create(void)
+static void create(lv_obj_t *scr)
 {
     const size_t ttf_size = ttf_end - ttf_start;
     s_font_big = lv_tiny_ttf_create_data(ttf_start, ttf_size, DIGIT_PX);
@@ -283,8 +280,6 @@ void face_create(void)
     const int32_t baseline_from_top = s_font_big->line_height - s_font_big->base_line;
     s_label_y = CARD_H / 2 - baseline_from_top + (DIGIT_PX * 69 / 100) / 2;
 
-    lv_obj_t *scr = lv_screen_active();
-    lv_obj_clean(scr);
     lv_obj_set_style_bg_color(scr, lv_color_hex(COL_BG), 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -303,13 +298,14 @@ void face_create(void)
     lv_obj_align(s_batt, LV_ALIGN_BOTTOM_MID, 0, -22);
 }
 
-void face_skip_animation(void)
+static void skip_animation(void)
 {
     s_skip_anim = true;
 }
 
-void face_set_time(const struct tm *tm, bool colon_on)
+static void set_time(const struct tm *tm, int ms, bool colon_on)
 {
+    (void)ms;
     (void)colon_on;
     char hh[4], mm[4], date[24];
     snprintf(hh, sizeof(hh), "%02d", tm->tm_hour);
@@ -327,7 +323,7 @@ void face_set_time(const struct tm *tm, bool colon_on)
     set_text_if_changed(s_date, date);
 }
 
-void face_set_battery(const battery_info_t *b, bool blink)
+static void set_battery(const battery_info_t *b, bool blink)
 {
     char txt[24] = "";
     if (b->valid && b->present && b->percent >= 0) {
@@ -343,16 +339,24 @@ void face_set_battery(const battery_info_t *b, bool blink)
     set_text_if_changed(s_batt, txt);
 }
 
-void face_set_sync(wifi_time_state_t state, bool blink)
+static void set_sync(wifi_time_state_t state, bool blink)
 {
     (void)state; /* this face doesn't show sync status */
     (void)blink;
 }
 
-void face_show_low_battery(void)
+static void show_low_battery(void)
 {
     card_set(&s_hh, "LO", false);
     card_set(&s_mm, "", false);
 }
 
-#endif /* CONFIG_WATCH_FACE_FLIP */
+const face_ops_t face_flip = {
+    .name = "Flip",
+    .create = create,
+    .set_time = set_time,
+    .set_battery = set_battery,
+    .set_sync = set_sync,
+    .show_low_battery = show_low_battery,
+    .skip_animation = skip_animation,
+};

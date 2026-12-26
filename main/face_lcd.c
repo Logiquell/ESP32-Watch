@@ -1,12 +1,9 @@
-#include "sdkconfig.h"
-#if CONFIG_WATCH_FACE_LCD
-
 #include "face.h"
 
 #include <stdio.h>
 #include "lvgl.h"
 
-void face_skip_animation(void) {} /* nothing animates on this face */
+static void skip_animation(void) {} /* nothing animates on this face */
 
 /* ---- Palette -------------------------------------------------------------------- */
 #define COL_BEZEL     0x000000  /* pure black: AMOLED pixels off */
@@ -128,10 +125,8 @@ static lv_obj_t *seg_block(lv_obj_t *parent, int x, int y, int w, int h, int rad
     return o;
 }
 
-void face_create(void)
+static void create(lv_obj_t *scr)
 {
-    lv_obj_t *scr = lv_screen_active();
-    lv_obj_clean(scr);
     lv_obj_set_style_bg_color(scr, lv_color_hex(COL_BEZEL), 0);
     lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
     lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
@@ -217,8 +212,9 @@ void face_create(void)
     lv_obj_set_pos(s_lbl_sync, PANEL_W - 24 - 8 * 4 - 4, ry + 6);
 }
 
-void face_set_time(const struct tm *tm, bool colon_on)
+static void set_time(const struct tm *tm, int ms, bool colon_on)
 {
+    (void)ms;
     digit_set(&s_hh[0], tm->tm_hour / 10);
     digit_set(&s_hh[1], tm->tm_hour % 10);
     digit_set(&s_mm[0], tm->tm_min / 10);
@@ -240,7 +236,7 @@ void face_set_time(const struct tm *tm, bool colon_on)
     }
 }
 
-void face_set_battery(const battery_info_t *b, bool blink)
+static void set_battery(const battery_info_t *b, bool blink)
 {
     int bars = 0;
     bool known = b->valid && b->present && b->percent >= 0;
@@ -256,7 +252,7 @@ void face_set_battery(const battery_info_t *b, bool blink)
     set_text_lit(s_lbl_chg, b->valid && b->charging);
 }
 
-void face_show_low_battery(void)
+static void show_low_battery(void)
 {
     digit_show_mask(&s_hh[0], 100, 0x38); /* L = d e f */
     digit_show_mask(&s_hh[1], 101, 0x3F); /* O */
@@ -269,11 +265,19 @@ void face_show_low_battery(void)
     }
 }
 
-void face_set_sync(wifi_time_state_t state, bool blink)
+static void set_sync(wifi_time_state_t state, bool blink)
 {
     bool busy = state == WIFI_TIME_CONNECTING || state == WIFI_TIME_SYNCING;
     set_text_lit(s_lbl_sync, state == WIFI_TIME_SYNCED || (busy && blink));
     set_text_lit(s_lbl_err, state == WIFI_TIME_FAILED);
 }
 
-#endif /* CONFIG_WATCH_FACE_LCD */
+const face_ops_t face_lcd = {
+    .name = "LCD",
+    .create = create,
+    .set_time = set_time,
+    .set_battery = set_battery,
+    .set_sync = set_sync,
+    .show_low_battery = show_low_battery,
+    .skip_animation = skip_animation,
+};

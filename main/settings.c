@@ -4,6 +4,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "lvgl.h"
+#include "face.h"
 
 static const char *TAG = "settings";
 
@@ -11,6 +12,7 @@ static const char *TAG = "settings";
 #define KEY_BRIGHTNESS  "bright"
 #define KEY_TIMEOUT     "timeout"
 #define KEY_RAISE       "raise"
+#define KEY_FACE        "face"
 #define SAVE_DELAY_MS   3000
 
 static settings_t s_pending;
@@ -24,6 +26,13 @@ void settings_load(settings_t *out)
     out->raise_wake = true;
 #else
     out->raise_wake = false;
+#endif
+#if CONFIG_WATCH_FACE_DECIMAL
+    out->face = FACE_DECIMAL;
+#elif CONFIG_WATCH_FACE_LCD
+    out->face = FACE_LCD;
+#else
+    out->face = FACE_FLIP;
 #endif
 
     esp_err_t err = nvs_flash_init(); /* also needed by Wi-Fi; a second init is a no-op */
@@ -47,9 +56,12 @@ void settings_load(settings_t *out)
     if (nvs_get_u8(h, KEY_RAISE, &b) == ESP_OK) {
         out->raise_wake = b != 0;
     }
+    if (nvs_get_u8(h, KEY_FACE, &b) == ESP_OK && b < FACE_COUNT) {
+        out->face = b;
+    }
     nvs_close(h);
-    ESP_LOGI(TAG, "loaded: brightness %u%%, screen timeout %u s, raise to wake %s", out->brightness,
-             out->timeout_s, out->raise_wake ? "on" : "off");
+    ESP_LOGI(TAG, "loaded: brightness %u%%, screen timeout %u s, raise to wake %s, face %s",
+             out->brightness, out->timeout_s, out->raise_wake ? "on" : "off", face_name(out->face));
 }
 
 static void save_now(lv_timer_t *t)
@@ -67,13 +79,17 @@ static void save_now(lv_timer_t *t)
             err = nvs_set_u8(h, KEY_RAISE, s_pending.raise_wake);
         }
         if (err == ESP_OK) {
+            err = nvs_set_u8(h, KEY_FACE, s_pending.face);
+        }
+        if (err == ESP_OK) {
             err = nvs_commit(h);
         }
         nvs_close(h);
     }
     if (err == ESP_OK) {
-        ESP_LOGI(TAG, "saved: brightness %u%%, screen timeout %u s, raise to wake %s",
-                 s_pending.brightness, s_pending.timeout_s, s_pending.raise_wake ? "on" : "off");
+        ESP_LOGI(TAG, "saved: brightness %u%%, screen timeout %u s, raise to wake %s, face %s",
+                 s_pending.brightness, s_pending.timeout_s, s_pending.raise_wake ? "on" : "off",
+                 face_name(s_pending.face));
     } else {
         ESP_LOGW(TAG, "could not save settings (%s)", esp_err_to_name(err));
     }

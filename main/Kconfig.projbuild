@@ -1,13 +1,15 @@
 menu "Watch"
 
     choice WATCH_FACE
-        prompt "Watch face"
+        prompt "Watch face (default, can be changed on the watch)"
         default WATCH_FACE_FLIP
 
         config WATCH_FACE_FLIP
             bool "Vintage flip clock (radium glow)"
         config WATCH_FACE_LCD
             bool "80s digital LCD"
+        config WATCH_FACE_DECIMAL
+            bool "Analog decimal time (10-hour dial)"
     endchoice
 
     config WATCH_SCREEN_TIMEOUT_S

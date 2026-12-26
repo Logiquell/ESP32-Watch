@@ -11,6 +11,7 @@ typedef struct {
     uint8_t  brightness;  /* % */
     uint16_t timeout_s;   /* screen off after this many seconds without touch */
     bool     raise_wake;  /* raise-to-wake on */
+    uint8_t  face;        /* face_id_t */
 } settings_t;
 
 /* Initialise NVS and read the saved settings (defaults if none). Call early in boot. */

@@ -1,8 +1,8 @@
 /*
  * ESP32-S3 AMOLED 2.06" watch.
  *
- * Watch face picked in menuconfig: vintage flip clock (face_flip.c, default) or
- * 80s digital LCD (face_lcd.c).
+ * Watch face picked on the SETTINGS page: vintage flip clock (face_flip.c, default),
+ * 80s digital LCD (face_lcd.c) or analog decimal time (face_decimal.c).
  * Time comes from the PCF85063 RTC at boot (or the build time if the RTC lost
  * power), then syncs over Wi-Fi (NTP), which also updates the RTC.
  */
@@ -96,7 +96,7 @@ static void face_tick(lv_timer_t *timer)
     localtime_r(&tv.tv_sec, &tm);
 
     bool first_half = tv.tv_usec < 500000; /* 1 Hz blink phase */
-    face_set_time(&tm, first_half);
+    face_set_time(&tm, tv.tv_usec / 1000, first_half);
     face_set_sync(wifi_time_state(), first_half);
     face_set_battery(&s_battery, first_half);
 }
@@ -356,7 +356,7 @@ void app_main(void)
              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
 
     bsp_display_lock(0);
-    face_create();
+    lv_screen_load(face_select(settings.face));
     raise_init(settings.raise_wake); /* QMI8658 on the I2C bus started by the display */
     pages_init(&settings); /* swipe left/right between the face and the other pages */
     battery_tick(NULL);

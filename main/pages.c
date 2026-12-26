@@ -94,3 +94,16 @@ void pages_show_face(void)
 {
     show(PAGE_FACE, LV_SCREEN_LOAD_ANIM_NONE);
 }
+
+void pages_set_face(lv_obj_t *scr)
+{
+    if (scr == s_pages[PAGE_FACE].scr) {
+        return;
+    }
+    s_pages[PAGE_FACE].scr = scr;
+    lv_obj_remove_event_cb(scr, on_gesture); /* a face picked before already has it */
+    lv_obj_add_event_cb(scr, on_gesture, LV_EVENT_GESTURE, NULL);
+    if (s_current == PAGE_FACE) {
+        lv_screen_load(scr);
+    }
+}
