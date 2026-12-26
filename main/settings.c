@@ -89,3 +89,48 @@ void settings_save_later(const settings_t *s)
     s_save_timer = lv_timer_create(save_now, SAVE_DELAY_MS, NULL);
     lv_timer_set_repeat_count(s_save_timer, 1);
 }
+
+/* ---- Low-battery shutdown note ------------------------------------------------------ */
+#define KEY_LO_COUNT "lo_count"
+#define KEY_LO_PCT   "lo_pct"
+#define KEY_LO_MV    "lo_mv"
+#define KEY_LO_RETRY "lo_retry"
+
+void shutdown_note_save(int percent, unsigned millivolts, bool retry)
+{
+    nvs_handle_t h;
+    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h) != ESP_OK) {
+        return; /* the shutdown matters more than the note */
+    }
+    if (!retry) {
+        uint16_t count = 0;
+        nvs_get_u16(h, KEY_LO_COUNT, &count);
+        nvs_set_u16(h, KEY_LO_COUNT, count + 1);
+        nvs_set_i8(h, KEY_LO_PCT, (int8_t)percent);
+        nvs_set_u16(h, KEY_LO_MV, (uint16_t)millivolts);
+    }
+    nvs_set_u8(h, KEY_LO_RETRY, retry);
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+void shutdown_note_log(void)
+{
+    nvs_handle_t h;
+    uint16_t count = 0, mv = 0;
+    int8_t pct = -1;
+    uint8_t retry = 0;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) == ESP_OK) {
+        nvs_get_u16(h, KEY_LO_COUNT, &count);
+        nvs_get_i8(h, KEY_LO_PCT, &pct);
+        nvs_get_u16(h, KEY_LO_MV, &mv);
+        nvs_get_u8(h, KEY_LO_RETRY, &retry);
+        nvs_close(h);
+    }
+    if (count == 0) {
+        ESP_LOGI(TAG, "low-battery shutdowns: none recorded");
+    } else {
+        ESP_LOGI(TAG, "low-battery shutdowns: %u, last at %d%% %u mV%s", count, pct, mv,
+                 retry ? ", first power-off request FAILED" : "");
+    }
+}

@@ -104,7 +104,10 @@ static void face_tick(lv_timer_t *timer)
 static void power_off_cb(lv_timer_t *timer)
 {
     (void)timer;
-    battery_power_off();
+    battery_info_t b = battery_read();
+    if (!(b.valid && b.usb_power)) { /* plugged in while "LO" was showing: stay on */
+        battery_power_off();
+    }
 }
 
 /*
@@ -218,10 +221,22 @@ static void battery_tick(lv_timer_t *timer)
         log_diagnostics();
     }
     save_diagnostics(minute);
+    s_battery = battery_read();
     if (s_shutting_down) {
+        static bool retry_noted;
+        if (s_battery.valid && s_battery.usb_power) {
+            ESP_LOGI(TAG, "USB connected: shutdown cancelled");
+            s_shutting_down = retry_noted = false;
+            s_critical_count = 0;
+        } else if (timer) { /* still running 5 s later: the request didn't work, try again */
+            if (!retry_noted) {
+                retry_noted = true;
+                shutdown_note_save(s_battery.percent, s_battery.millivolts, true);
+            }
+            battery_power_off();
+        }
         return;
     }
-    s_battery = battery_read();
     track_battery_run(&s_battery);
     s_critical_count = battery_is_critical(&s_battery) ? s_critical_count + 1 : 0;
     if (s_critical_count < 2) {
@@ -229,6 +244,7 @@ static void battery_tick(lv_timer_t *timer)
     }
     s_shutting_down = true;
     ESP_LOGW(TAG, "battery critical (%d%%, %u mV)", s_battery.percent, s_battery.millivolts);
+    shutdown_note_save(s_battery.percent, s_battery.millivolts, false);
     if (screen_is_awake()) {
         face_show_low_battery();
         lv_timer_t *t = lv_timer_create(power_off_cb, 2000, NULL); /* let "LO" show briefly */
@@ -308,8 +324,13 @@ void app_main(void)
         if (battery_is_critical(&b)) {
             ESP_LOGW(TAG, "battery critical at boot (%d%%, %u mV)", b.percent, b.millivolts);
             vTaskDelay(pdMS_TO_TICKS(100)); /* let the log get out */
-            battery_power_off();
-            vTaskDelay(portMAX_DELAY);
+            /* Keep asking until the power goes off; start normally if USB is plugged in. */
+            do {
+                battery_power_off();
+                vTaskDelay(pdMS_TO_TICKS(2000));
+                b = battery_read();
+            } while (!(b.valid && b.usb_power));
+            ESP_LOGI(TAG, "USB connected: starting");
         }
     }
 
@@ -318,7 +339,8 @@ void app_main(void)
     bool time_known = seed_time();
 
     settings_t settings;
-    settings_load(&settings); /* brightness / timeout changed on the watch, kept in NVS */
+    settings_load(&settings); /* changed on the watch, kept in NVS */
+    shutdown_note_log();
 
     /*
      * The BSP's LVGL draw buffer lives in PSRAM, so the SPI driver copies each flush into

@@ -23,5 +23,6 @@ battery_info_t battery_read(void);
 /* True when running on battery (no USB) and it's critically low. */
 bool battery_is_critical(const battery_info_t *b);
 
-/* Ask the AXP2101 to switch the whole watch off. Press PWR or plug in USB to turn it back on. */
+/* Ask the AXP2101 to switch the whole watch off. Press PWR or plug in USB to turn it back on.
+   Returns if the request didn't take effect, so callers must try again. */
 void battery_power_off(void);

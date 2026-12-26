@@ -108,7 +108,17 @@ bool battery_is_critical(const battery_info_t *b)
 void battery_power_off(void)
 {
     ESP_LOGW(TAG, "battery critical: powering off");
-    if (s_dev) {
-        reg_set_bits(REG_COMMON_CFG, 1 << 0);
+    if (!s_dev) {
+        return;
+    }
+    /* Always write the bit, even if it already reads as 1: this may be a retry. */
+    uint8_t v;
+    esp_err_t err = reg_read(REG_COMMON_CFG, &v, 1);
+    if (err == ESP_OK) {
+        uint8_t buf[2] = {REG_COMMON_CFG, (uint8_t)(v | (1 << 0))};
+        err = i2c_master_transmit(s_dev, buf, sizeof(buf), I2C_TIMEOUT_MS);
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "power-off request failed (%s)", esp_err_to_name(err));
     }
 }
