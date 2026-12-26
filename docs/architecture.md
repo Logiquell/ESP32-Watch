@@ -1,6 +1,6 @@
 # Firmware architecture
 
-ESP-IDF v5.4 application, single component (`main/`), about 3,100 lines of C. All watch faces are compiled in, and one is chosen on the watch.
+ESP-IDF v5.4 application, single component (`main/`), about 3,700 lines of C. All watch faces are compiled in, and one is chosen on the watch.
 
 ## Source files
 
@@ -21,6 +21,12 @@ ESP-IDF v5.4 application, single component (`main/`), about 3,100 lines of C. Al
 | `face_flip.c` | Split-flap face (default) |
 | `face_lcd.c` | Seven-segment LCD face |
 | `face_decimal.c` | Analog decimal-time face |
+| `face_24h.c` | Analog 24-hour face with daylight |
+| `face_nixie.c` | Nixie tube face |
+| `dial.c/.h` | Drawing code and text fields shared by the analog faces |
+| `sun.h` | Sun position and length of day; no ESP-IDF dependencies, so it can be tested on a PC |
+| `lvgl_fix.c` | Link-time workaround for a crash in LVGL 9.5.0 |
+| `assets/nixie.bin` | Nixie tube images, drawn by `tools/nixie_gen.py` |
 | `decimal_time.h` | Decimal-time hand angles: integer maths with no ESP-IDF dependencies, so it can be tested on a PC |
 | `Kconfig.projbuild` | menuconfig "Watch" menu |
 | `wifi_secrets.example.h` | Template for the git-ignored `wifi_secrets.h` |
@@ -166,3 +172,10 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
   - One object draws all three hands. When a hand moves, only the area it left and the area it entered are redrawn, and tick marks outside the current 20-line strip are skipped.
   - Normal time is shown above the dial, and the date and battery percentage below it, clear of the hands.
   - Has no Wi-Fi status indicator.
+- **`face_24h.c`**:
+  - One hand goes round once a day, with midnight at the top and noon at the bottom. Marks are 10 minutes apart, and the exact time is shown in digits.
+  - The disc shows day, civil, nautical and astronomical twilight, and night. The bands are worked out from the sun's declination and the equation of time when the date changes, for the latitude and longitude set in menuconfig.
+  - Each band is centred on solar noon and drawn over the darker one, so days without night, or with sunset after midnight, need no special handling.
+- **`face_nixie.c`**:
+  - Each digit is a finished 96 × 270 px RGB565 image of the whole tube, embedded in the firmware (580 KB in all). The glow is dithered so it shows no bands.
+  - A digit that changes fades out over the new one in 300 ms. On the hour, all tubes run through every digit once.

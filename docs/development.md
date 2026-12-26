@@ -25,6 +25,8 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 26 Dec | 1c99635 | Low-battery shutdown retries, no hang at boot, note in flash | **not yet tested** (needs a full discharge) |
 | 26 Dec | 3bda4e2 | Decimal-time face; watch face chosen in SETTINGS | face checked on the watch; angle maths tested on a PC over a full day |
 | 26 Dec | 02a1fe1 | Own swipe detection instead of LVGL's gestures | swipes clearly more reliable by hand |
+| 26 Dec | 00f7d72 | 24-hour daylight face; Nixie face | both checked on the watch; sun times compared with NOAA's formulas on a PC |
+| 26 Dec | 8b822c4 | Workaround for a crash in LVGL's circle cache | call replaced (checked in the binary); crash seen once, can't be reproduced on demand |
 
 ## Troubleshooting case studies
 
@@ -75,15 +77,14 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 - **Result:** 100 % → 87 % over 236 min, untouched. That is ≈ 3.3 %/h, with light sleep 97 % of the time, 208,254 light-sleep entries and 0 rejected.
 - **Follow-up (user observation, 22 Nov):** with normal wear, the watch was at 10 % at 11:00, about 2 days after being unplugged. That is ≈ 1.5–1.9 %/h, assuming it started at 100 %. So the 4-hour figure overstated the long-run drain, probably because the gauge drops faster near full charge. The exact start %, end % and duration are recorded on the device but have not been read out yet.
 
-### 6. Watch stuck after running flat (cause not proven)
+### 6. Watch stuck after running flat (partly explained)
 
 - **Symptom:** the battery ran out. With USB connected again, the screen showed only green and white. The chip was visible on USB but sent nothing, not even boot messages after a reset over USB. A full power-off with PWR fixed it.
-- **Evidence lost:** that power-off cleared the statistics in RTC memory, so the state before it is unknown.
-- **Findings from code review:**
-  - Power-off was requested once, and the result was not checked. If it failed, the watch stopped updating and never tried again.
-  - At boot with a critical battery, the firmware waited forever after that one request, before the display was initialised.
-- **Changes (1c99635):** retry every 5 s (every 2 s at boot), cancel when USB is connected, and record each shutdown in NVS, which survives a power-off.
-- **Status:** these are real faults, but nothing shows that they caused this incident. The fix still needs a full discharge to test it.
+- **First theory, from code review:** the low-battery shutdown was at fault. Two real faults were found there: power-off was requested once and never retried, and at boot a failed request would hang the watch before the display was set up. Both were fixed (1c99635), but nothing showed that they had caused this.
+- **Evidence found later:** the log mentioned a core dump in flash. It contained a time sync from 10:42 that morning, shortly before the fault was reported, and its addresses matched a rebuild of the firmware in use then (47324d6).
+- **What crashed:** a LoadProhibited exception in LVGL's `get_next_line()` (`lv_draw_sw_mask.c`), called from a rounded rectangle fill in a drawing thread. The registers show that the circle-cache entry had been zeroed. The only code found that zeroes it is `lv_draw_sw_mask_cleanup()`, which runs after every refresh without checking for entries in use.
+- **Workaround (8b822c4):** the linker replaces that cleanup with an empty function. The cache has four small entries that are reused, so it doesn't need clearing.
+- **Still unknown:** why the refresh ended while a thread was still drawing, and why the watch stayed stuck instead of restarting normally after the crash.
 
 ### 7. Swipes often ignored
 
@@ -116,16 +117,17 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
   2. Unplug, and note the time and %.
   3. Leave the watch untouched, or use it normally.
   4. Plug in, reset over USB, and read the saved diagnostics from the boot log.
-- The decimal-time maths (`decimal_time.h`) was checked with a small PC program that isn't in the repository. There are no automated tests in the project.
+- The decimal-time and sun maths (`decimal_time.h`, `sun.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
 
 ## Known limitations
 
 - **Battery figures use the AXP2101 fuel gauge:** 1 % resolution, possibly non-linear near full charge, and every run so far started at 100 %. They are single runs, not averages. No direct current measurement has been made. Battery life (about 2.5 days with normal use) is estimated from one 2-day observation, not from a full discharge.
 - **USB serial stops responding after light sleep** until the chip is reset. It occasionally needs a PWR power-cycle, which clears the saved diagnostics.
 - **Panel handle access is fragile:** `screen.c` reads the panel handles by mirroring the start of esp_lvgl_port 2.x's internal `lvgl_port_display_ctx_t`. A component update could change that layout. There is a sanity check that disables panel sleep if the handles look wrong.
-- **The low-battery power-off is unproven:** the watch was found stuck after running flat, and the retry logic added since has not been through a full discharge.
+- **The low-battery power-off is unproven:** it has not been seen to work, and the retry logic has not been through a full discharge.
+- **The LVGL crash is worked around, not explained** (see 6 above).
 - **Some hardware is unused:** audio and microSD aren't used, and only the IMU's accelerometer is used (not the gyroscope or pedometer).
 - **Raise-to-wake is tuned from one person's test:** the thresholds (300/600 mg, 1.5 s, 200 ms) were tested briefly on one wrist. Its battery cost hasn't been measured.
-- **The flip and decimal faces have no Wi-Fi status indicator.** The STATUS page shows it instead.
+- **Only the LCD face has a Wi-Fi status indicator.** With the others, the STATUS page shows it.
 - **The remaining standby drain is not broken down:** after the fixes, the ESP32-S3 itself sleeps 97 % of the time. The rest of the board (panel rail, touch, PSRAM, IMU, audio) hasn't been measured or switched off.
 - **Comment inconsistency in `main.c`:** the comment above the restart diagnostics says they are printed every 30 s; the code logs them every 60 s.

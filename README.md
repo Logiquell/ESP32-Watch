@@ -16,7 +16,7 @@ The board has an ESP32-S3, a 410×502 AMOLED panel, capacitive touch, an AXP2101
 - screen sleep/wake with panel sleep
 - light-sleep power management
 - on-device diagnostics
-- three watch faces, including an analog decimal-time dial
+- five watch faces, including analog decimal-time and 24-hour daylight dials
 
 The project is a learning and portfolio project. Every feature listed as implemented below has been run on the hardware. The [Current Development Status](#7-current-development-status) section separates what was tested from what wasn't.
 
@@ -59,10 +59,12 @@ Implemented and run on hardware:
   - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
   - The SETTINGS page sets brightness (10–100 %), screen-off time (10 s–5 min) and the watch face with −/+ buttons, and has an on/off switch for raise-to-wake. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
   - The screen always wakes on the watch face.
-- **Three watch faces** (chosen on the SETTINGS page):
+- **Five watch faces** (chosen on the SETTINGS page):
   - A split-flap clock with an animated flip and glowing numerals.
   - A seven-segment "LCD" face with a weekday, battery bars and charge/sync indicators.
   - An analog decimal-time face: a 10-hour dial (French Revolutionary time) on which the hour hand turns once a day, with normal time in digits above it.
+  - An analog 24-hour face: one hand on a dial shaded with today's daylight, twilight and night for a configured place (default Reykjavík).
+  - A Nixie face: four glowing tubes, with digits that fade as they change.
 
 ## 3. Hardware Components
 
@@ -138,7 +140,7 @@ Each item is documented in the commit history (hash in brackets). Details are in
 | No serial log after light sleep, so tests on battery couldn't be observed | USB-Serial-JTAG stops responding after light sleep until the chip is reset | Diagnostics are kept in `RTC_NOINIT` memory and printed after a USB-triggered reset. [83f89ae, 9a10a08] |
 | Linker error: multiple definition of `rtc_init` | ESP-IDF already defines `rtc_init()` | The RTC driver API is prefixed `ext_rtc_*`. [3bbb1da] |
 | Swipes between pages were often ignored | LVGL's gesture detection restarts whenever one touch reading moves less than 3 px, and fixes the direction as soon as 50 px are covered. Slow, uneven or slanted swipes were lost. | Swipe measured from the first touch point: 30 px sideways, and more sideways than vertical, at any speed. [02a1fe1] |
-| After running flat, the watch showed a green and white screen and sent nothing over USB until a full power-off | Not proven. A code review found that power-off was requested only once, and that a failed request at boot would hang the watch before the display was set up. | Power-off is retried until it works, plugging in USB cancels it, and each shutdown is noted in flash. **Not yet tested on hardware.** [1c99635] |
+| After running flat, the watch showed a green and white screen and sent nothing over USB until a full power-off | Partly known. A core dump from that morning shows a crash in LVGL: a drawing thread read a rounded-corner cache entry that had been zeroed. Why the watch then stayed stuck is not known. | LVGL's cache cleanup, which doesn't check for entries in use, is replaced at link time [8b822c4]. A review also found two faults in the low-battery shutdown, now fixed but **not yet tested** [1c99635]. |
 
 ## 7. Current Development Status
 
@@ -160,12 +162,13 @@ Verified on hardware (recorded in commit messages):
 - Sleep/wake by timeout, touch and BOOT on battery.
 - The flip animation.
 - Swiping between the pages, and waking back onto the face. The new swipe detection was checked by hand and is clearly more reliable; no success rate was measured.
-- The decimal face, and changing face on the watch. The hand-angle maths was also tested on a PC over a full day.
+- The decimal, 24-hour and Nixie faces, and changing face on the watch. The decimal hand angles were also tested on a PC over a full day, and the sun times against NOAA's formulas for every day of 2026 (within about 4 minutes).
 - Changing brightness and screen-off time on the watch, and keeping them after a restart.
 - Raise-to-wake: the sensor's Z axis was measured at −1026 mg lying face up, which set the axis sign. On the wrist, raises were detected and woke the screen about 0.1 s later, with no false wakes during the test. The battery cost hasn't been measured yet.
 
 Not yet verified:
-- **The low-battery power-off path.** An earlier version was running when the battery went flat and the watch was found stuck, so it may not have worked. The retry logic added since has not been through a full discharge.
+- **The low-battery power-off path.** It has not been seen to work, and the retry logic has not been through a full discharge.
+- **The LVGL crash workaround.** The crash was seen once and can't be reproduced on demand, so only time will show whether it's gone.
 - **RTC drift over a full day without a sync.**
 
 ## 8. Planned Improvements
@@ -198,6 +201,7 @@ Requirements: ESP-IDF v5.4 installed in `%USERPROFILE%\esp\v5.4\esp-idf` (the de
    - screen timeout
    - brightness
    - timezone (POSIX TZ string)
+   - latitude and longitude for the 24-hour face
    - NTP server
    - resync interval while charging
 4. If the board doesn't appear as a COM port, or flashing fails, hold **BOOT**, tap **RESET**, then release **BOOT**. After the watch has been in light sleep on battery, USB serial may not respond until the watch is reset or power-cycled with **PWR**.
@@ -206,7 +210,7 @@ Reading saved diagnostics after a test on battery: plug in USB and reset the wat
 
 ## 10. Project Images
 
-No photos or screenshots are in the repository yet. Planned: `docs/images/` with photos of the three watch faces and an annotated log of the power-profiling output.
+No photos or screenshots are in the repository yet. Planned: `docs/images/` with photos of the watch faces and an annotated log of the power-profiling output.
 
 ## AI-assisted development
 
