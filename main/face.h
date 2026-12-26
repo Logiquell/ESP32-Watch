@@ -13,11 +13,12 @@
  *   face_decimal.c - analog decimal (10-hour) dial, with normal time in digits
  *   face_24h.c     - analog 24-hour dial shaded with today's daylight and twilight
  *   face_nixie.c   - four glowing Nixie tubes
+ *   face_wander.c  - wandering hours: the hour travels along a minute scale
  * Each face lives on its own LVGL screen, created the first time it's selected and then kept.
  * All functions must run with the LVGL lock held (e.g. from an lv_timer).
  * Updates only touch the screen when something actually changed.
  */
-typedef enum { FACE_FLIP, FACE_LCD, FACE_DECIMAL, FACE_24H, FACE_NIXIE, FACE_COUNT } face_id_t; /* stored in NVS: append only */
+typedef enum { FACE_FLIP, FACE_LCD, FACE_DECIMAL, FACE_24H, FACE_NIXIE, FACE_WANDER, FACE_COUNT } face_id_t; /* stored in NVS: append only */
 
 /* What a face implements. All members are required. */
 typedef struct {
@@ -30,7 +31,7 @@ typedef struct {
     void (*skip_animation)(void);
 } face_ops_t;
 
-extern const face_ops_t face_flip, face_lcd, face_decimal, face_24h, face_nixie;
+extern const face_ops_t face_flip, face_lcd, face_decimal, face_24h, face_nixie, face_wander;
 
 /* Make a face current and return its screen (not loaded). Out-of-range ids give the default. */
 lv_obj_t *face_select(int id);

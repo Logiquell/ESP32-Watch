@@ -14,6 +14,8 @@ menu "Watch"
             bool "Analog 24-hour dial with daylight"
         config WATCH_FACE_NIXIE
             bool "Nixie tubes"
+        config WATCH_FACE_WANDER
+            bool "Wandering hours"
     endchoice
 
     config WATCH_SCREEN_TIMEOUT_S

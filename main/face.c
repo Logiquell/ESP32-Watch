@@ -7,6 +7,7 @@ static const face_ops_t *const FACES[FACE_COUNT] = {
     [FACE_DECIMAL] = &face_decimal,
     [FACE_24H]     = &face_24h,
     [FACE_NIXIE]   = &face_nixie,
+    [FACE_WANDER]  = &face_wander,
 };
 
 static lv_obj_t *s_scr[FACE_COUNT];
