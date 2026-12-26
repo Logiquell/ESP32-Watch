@@ -77,6 +77,7 @@ Execution contexts:
     - Each page is its own LVGL screen with scrolling disabled, so a drag becomes a swipe.
     - Swipes are measured from the first touch point (`LV_EVENT_PRESSED`/`LV_EVENT_PRESSING`): 30 px sideways, and more sideways than vertical. LVGL's own gesture event isn't used; see [development.md](development.md).
     - A swipe loads the next or previous screen with a 160 ms slide. LVGL ignores touches during the slide.
+    - Holding still on the face for 0.6 s (`LV_EVENT_LONG_PRESSED`, moved less than 15 px) switches to the next face and shows its name for 1.2 s on LVGL's top layer. `page_settings.c` owns the choice, so both ways of changing it save the same value.
     - A touch that starts while the screen is dark only wakes it.
     - A 1 s timer refreshes the visible page.
     - `on_screen_wake()` calls `pages_show_face()`, so the watch always wakes on the face.
@@ -154,7 +155,7 @@ USB-Serial-JTAG stops responding after light sleep. The workflow after a test on
 
 ## Watch faces
 
-Each face fills in a `face_ops_t` table. `face_select()` creates a face on its own LVGL screen the first time it's used and keeps it, so switching back is immediate. Every update compares against the previous value and only touches LVGL objects that changed, so a steady face triggers no redraws.
+Each face fills in a `face_ops_t` table. `face_select()` creates a face on its own LVGL screen the first time it's used and keeps it, so switching back is immediate. `face.c` remembers the latest time and battery values and hands them to a newly picked face, so it never appears empty. Every update compares against the previous value and only touches LVGL objects that changed, so a steady face triggers no redraws.
 
 - **`face_flip.c`**:
   - Two split-flap cards (HH, MM). Each card has separate top and bottom halves.

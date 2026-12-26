@@ -28,6 +28,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 26 Dec | 00f7d72 | 24-hour daylight face; Nixie face | both checked on the watch; sun times compared with NOAA's formulas on a PC |
 | 26 Dec | 8b822c4 | Workaround for a crash in LVGL's circle cache | call replaced (checked in the binary); crash seen once, can't be reproduced on demand |
 | 26 Dec | fa1b7d2 | Wandering hours face | checked on the watch; change of hour seen only in a PC preview |
+| 26 Dec | b4a5023 | Hold the watch face to change it | checked on the watch |
 
 ## Troubleshooting case studies
 
