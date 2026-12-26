@@ -1,6 +1,6 @@
 # Development log, decisions and limitations
 
-This summarises the Git history (17–28 Nov 2026) and the tests recorded in it. Commit hashes are given so each claim can be checked against the code and the commit message.
+This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded in it. Commit hashes are given so each claim can be checked against the code and the commit message.
 
 ## Timeline
 
@@ -21,7 +21,10 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 | 19 Nov | 1f6996b | Panel SLEEP IN; DFS-only CPU while screen on; charge-only Wi-Fi | 100 → 87 % in 236 min, light sleep 97 % |
 | 28 Nov | fbd2ca6 | Swipe navigation between pages; STATUS page | swipes, slide animation and wake-to-face checked on the watch |
 | 28 Nov | c8a8426 | SETTINGS page: brightness and screen timeout, saved in NVS | changes apply at once and survive a restart |
-| 28 Nov | (this commit) | Raise-to-wake (QMI8658), on/off in SETTINGS | axis sign measured (z = −1026 mg face up); raises detected on the wrist, no false wakes |
+| 28 Nov | 47324d6 | Raise-to-wake (QMI8658), on/off in SETTINGS | axis sign measured (z = −1026 mg face up); raises detected on the wrist, no false wakes |
+| 26 Dec | 1c99635 | Low-battery shutdown retries, no hang at boot, note in flash | **not yet tested** (needs a full discharge) |
+| 26 Dec | 3bda4e2 | Decimal-time face; watch face chosen in SETTINGS | face checked on the watch; angle maths tested on a PC over a full day |
+| 26 Dec | 02a1fe1 | Own swipe detection instead of LVGL's gestures | swipes clearly more reliable by hand |
 
 ## Troubleshooting case studies
 
@@ -72,6 +75,25 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 - **Result:** 100 % → 87 % over 236 min, untouched. That is ≈ 3.3 %/h, with light sleep 97 % of the time, 208,254 light-sleep entries and 0 rejected.
 - **Follow-up (user observation, 22 Nov):** with normal wear, the watch was at 10 % at 11:00, about 2 days after being unplugged. That is ≈ 1.5–1.9 %/h, assuming it started at 100 %. So the 4-hour figure overstated the long-run drain, probably because the gauge drops faster near full charge. The exact start %, end % and duration are recorded on the device but have not been read out yet.
 
+### 6. Watch stuck after running flat (cause not proven)
+
+- **Symptom:** the battery ran out. With USB connected again, the screen showed only green and white. The chip was visible on USB but sent nothing, not even boot messages after a reset over USB. A full power-off with PWR fixed it.
+- **Evidence lost:** that power-off cleared the statistics in RTC memory, so the state before it is unknown.
+- **Findings from code review:**
+  - Power-off was requested once, and the result was not checked. If it failed, the watch stopped updating and never tried again.
+  - At boot with a critical battery, the firmware waited forever after that one request, before the display was initialised.
+- **Changes (1c99635):** retry every 5 s (every 2 s at boot), cancel when USB is connected, and record each shutdown in NVS, which survives a power-off.
+- **Status:** these are real faults, but nothing shows that they caused this incident. The fix still needs a full discharge to test it.
+
+### 7. Swipes often ignored
+
+- **Symptom:** left/right swipes between pages often did nothing.
+- **Cause, found in LVGL's source (`indev_gesture()`):**
+  - The movement sum is reset whenever a single reading moves less than 3 px on both axes, so a slow or uneven swipe never reaches the 50 px limit.
+  - The direction is decided once, when the limit is reached. A swipe that starts slightly up or down is reported as vertical, and the rest is ignored.
+- **Fix (02a1fe1):** `pages.c` measures the distance from the first touch point and accepts 30 px sideways if that is more than the vertical distance, at any speed.
+- **Remaining limit:** LVGL ignores touches while a page slides. The slide was shortened from 220 to 160 ms, but a second swipe started during it can still be missed.
+
 ## Design decisions and trade-offs
 
 | Decision | Reason | Cost / limitation |
@@ -81,9 +103,9 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
 | RTC stores UTC | DST and timezone changes never need an RTC write | — |
 | Own minimal AXP2101/PCF85063 drivers instead of a library | only a few registers needed; behaviour fully visible | covers only the features used |
 | 20-line draw buffer | always fits the internal DMA bounce buffer | more flush overhead per frame |
-| Faces chosen at compile time | simple; one face in memory | switching requires reflashing |
+| All faces compiled in, created on first use | switch on the watch without reflashing | more flash; each face used stays in memory until restart |
 | Raise-to-wake by polling at 10 Hz, not by IMU interrupt | the BSP defines no IMU interrupt pin; the chip already wakes at 10 Hz for touch, so polling adds little | an unconfirmed small cost per wake-up; using the QMI8658's own motion interrupt would need the INT wiring |
-| Brightness/timeout on the watch, other settings in menuconfig | the two most-changed settings first; NVS writes debounced (3 s) to limit flash wear | timezone, NTP server and face still need a reflash |
+| Face, brightness, timeout and raise-to-wake on the watch, other settings in menuconfig | the most-changed settings first; NVS writes debounced (3 s) to limit flash wear | timezone, NTP server and resync interval still need a reflash |
 | Flash configured as 16 MB of 32 MB | matches Waveshare's demo configuration | half the flash unused |
 
 ## Testing method
@@ -94,16 +116,16 @@ This summarises the Git history (17–28 Nov 2026) and the tests recorded in it.
   2. Unplug, and note the time and %.
   3. Leave the watch untouched, or use it normally.
   4. Plug in, reset over USB, and read the saved diagnostics from the boot log.
-- There are no automated or unit tests.
+- The decimal-time maths (`decimal_time.h`) was checked with a small PC program that isn't in the repository. There are no automated tests in the project.
 
 ## Known limitations
 
 - **Battery figures use the AXP2101 fuel gauge:** 1 % resolution, possibly non-linear near full charge, and every run so far started at 100 %. They are single runs, not averages. No direct current measurement has been made. Battery life (about 2.5 days with normal use) is estimated from one 2-day observation, not from a full discharge.
 - **USB serial stops responding after light sleep** until the chip is reset. It occasionally needs a PWR power-cycle, which clears the saved diagnostics.
 - **Panel handle access is fragile:** `screen.c` reads the panel handles by mirroring the start of esp_lvgl_port 2.x's internal `lvgl_port_display_ctx_t`. A component update could change that layout. There is a sanity check that disables panel sleep if the handles look wrong.
-- **The low-battery power-off path is not yet exercised** by running the battery down to the threshold.
+- **The low-battery power-off is unproven:** the watch was found stuck after running flat, and the retry logic added since has not been through a full discharge.
 - **Some hardware is unused:** audio and microSD aren't used, and only the IMU's accelerometer is used (not the gyroscope or pedometer).
 - **Raise-to-wake is tuned from one person's test:** the thresholds (300/600 mg, 1.5 s, 200 ms) were tested briefly on one wrist. Its battery cost hasn't been measured.
-- **The flip face has no Wi-Fi status indicator** (`face_set_sync` is a no-op).
+- **The flip and decimal faces have no Wi-Fi status indicator.** The STATUS page shows it instead.
 - **The remaining standby drain is not broken down:** after the fixes, the ESP32-S3 itself sleeps 97 % of the time. The rest of the board (panel rail, touch, PSRAM, IMU, audio) hasn't been measured or switched off.
 - **Comment inconsistency in `main.c`:** the comment above the restart diagnostics says they are printed every 30 s; the code logs them every 60 s.

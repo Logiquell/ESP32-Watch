@@ -1,6 +1,6 @@
 # Firmware architecture
 
-ESP-IDF v5.4 application, single component (`main/`), about 1,800 lines of C. One watch face is compiled in, chosen in menuconfig.
+ESP-IDF v5.4 application, single component (`main/`), about 3,100 lines of C. All watch faces are compiled in, and one is chosen on the watch.
 
 ## Source files
 
@@ -11,15 +11,17 @@ ESP-IDF v5.4 application, single component (`main/`), about 1,800 lines of C. On
 | `battery.c/.h` | AXP2101 driver: init (enable gauge + ADC), `battery_read()`, `battery_is_critical()`, `battery_power_off()` |
 | `rtc.c/.h` | PCF85063 driver: `ext_rtc_init/read/write`, UTC storage, oscillator-stop check |
 | `wifi_time.c/.h` | Wi-Fi + SNTP sync task, sync policy (charge-only), statistics |
-| `pages.c/.h` | Page navigation: the watch face plus extra full-screen pages, switched by left/right swipe gestures; returns to the face on wake |
+| `pages.c/.h` | Page navigation: the watch face plus extra full-screen pages, switched by left/right swipes; returns to the face on wake |
 | `page_info.c/.h` | STATUS page: battery, power source, last sync, Wi-Fi state, uptime |
-| `page_settings.c/.h` | SETTINGS page: brightness and screen timeout with −/+ buttons |
+| `page_settings.c/.h` | SETTINGS page: brightness, screen timeout and watch face with −/+ buttons, raise-to-wake switch |
 | `imu.c/.h` | QMI8658 driver: probe, reset, accelerometer on/off, read in mg |
 | `raise.c/.h` | Raise-to-wake detection from the gravity vector |
-| `settings.c/.h` | Loads settings from NVS at boot (menuconfig defaults otherwise); saves 3 s after the last change |
-| `face.h` | Interface every watch face implements |
+| `settings.c/.h` | Loads settings from NVS at boot (menuconfig defaults otherwise); saves 3 s after the last change; also keeps the low-battery shutdown note |
+| `face.c/.h` | Face interface (`face_ops_t`), and the current face that the `face_*` calls go to |
 | `face_flip.c` | Split-flap face (default) |
 | `face_lcd.c` | Seven-segment LCD face |
+| `face_decimal.c` | Analog decimal-time face |
+| `decimal_time.h` | Decimal-time hand angles: integer maths with no ESP-IDF dependencies, so it can be tested on a PC |
 | `Kconfig.projbuild` | menuconfig "Watch" menu |
 | `wifi_secrets.example.h` | Template for the git-ignored `wifi_secrets.h` |
 
@@ -34,7 +36,7 @@ Project-level configuration:
    - Read the reset reason.
    - Update the restart counter (`RTC_NOINIT_ATTR`, survives resets but not a power-on).
    - Print the diagnostics snapshot saved before the last reset.
-2. **Battery check before the display starts.** `battery_init()`, then `battery_read()`. If the battery is critical, power off immediately. This prevents a brownout loop.
+2. **Battery check before the display starts.** `battery_init()`, then `battery_read()`. If the battery is critical, request power-off every 2 s until it takes effect, or start normally if USB is connected. This prevents a brownout loop.
 3. **Time and settings.**
    - Set `TZ`.
    - `seed_time()` reads the RTC. If the RTC is invalid, it falls back to the compile timestamp.
@@ -44,7 +46,7 @@ Project-level configuration:
    - `bsp_display_start()` initialises QSPI, the panel, touch, I²C and the LVGL task.
    - `use_tickless_lvgl_clock()` replaces the port's 5 ms tick timer with an `esp_timer`-based clock.
 5. **UI, under the display lock.**
-   - `face_create()`
+   - `face_select()` creates the saved face on its own LVGL screen, which is then loaded
    - the first `battery_tick`/`face_tick`
    - LVGL timers: `face_tick` every 250 ms, `battery_tick` every 5 s
    - `screen_init()`
@@ -61,13 +63,14 @@ Execution contexts:
   - `battery_tick` (5 s, also while dark):
     - Reads the PMU and caches the result for the face.
     - Tracks the unplugged run and saves the diagnostics snapshot.
-    - Applies the critical-battery rule (two readings in a row).
+    - Applies the critical-battery rule (two readings in a row). Power-off is then requested again every 5 s while the watch is still running, and cancelled if USB is connected. A note in NVS records the battery level and whether the first request failed.
     - Every 12th call (60 s) it logs diagnostics, including `esp_pm_dump_locks`.
   - `screen.c` `poll` (100 ms): edge-detects the BOOT button and checks `lv_display_get_inactive_time()` for timeout and touch-wake. While dark, it also calls `raise_check()`, which reads the accelerometer and returns true on a raise. Going dark clears the motion history (`raise_reset()`), so only a raise that starts after the screen went off counts.
   - `pages.c`:
-    - Each page is its own LVGL screen with scrolling disabled, so a drag becomes an `LV_EVENT_GESTURE`.
-    - A left or right gesture loads the next or previous screen with a 220 ms slide.
-    - Gestures are ignored while the screen is dark, so a touch then only wakes it.
+    - Each page is its own LVGL screen with scrolling disabled, so a drag becomes a swipe.
+    - Swipes are measured from the first touch point (`LV_EVENT_PRESSED`/`LV_EVENT_PRESSING`): 30 px sideways, and more sideways than vertical. LVGL's own gesture event isn't used; see [development.md](development.md).
+    - A swipe loads the next or previous screen with a 160 ms slide. LVGL ignores touches during the slide.
+    - A touch that starts while the screen is dark only wakes it.
     - A 1 s timer refreshes the visible page.
     - `on_screen_wake()` calls `pages_show_face()`, so the watch always wakes on the face.
     - After a swipe is recognised, `lv_indev_wait_release()` stops the same touch from also pressing a button.
@@ -144,7 +147,7 @@ USB-Serial-JTAG stops responding after light sleep. The workflow after a test on
 
 ## Watch faces
 
-The faces implement `face.h`. Every update compares against the previous value and only touches LVGL objects that changed, so a steady face triggers no redraws.
+Each face fills in a `face_ops_t` table. `face_select()` creates a face on its own LVGL screen the first time it's used and keeps it, so switching back is immediate. Every update compares against the previous value and only touches LVGL objects that changed, so a steady face triggers no redraws.
 
 - **`face_flip.c`**:
   - Two split-flap cards (HH, MM). Each card has separate top and bottom halves.
@@ -157,3 +160,9 @@ The faces implement `face.h`. Every update compares against the previous value a
   - Seven-segment digits drawn as rectangles, with faint "ghost" segments.
   - Shows HH:MM with a blinking colon, plus seconds, the date and weekday flags.
   - Indicators: 4-bar battery gauge, CHG, SYNC, ERR.
+- **`face_decimal.c`**:
+  - A day has 10 decimal hours of 100 minutes of 100 seconds. 10 is at the top (midnight) and 5 at the bottom (noon).
+  - The hour hand turns once a day, the minute hand every 2 h 24 min and the second hand every 86.4 s, moved four times a second.
+  - One object draws all three hands. When a hand moves, only the area it left and the area it entered are redrawn, and tick marks outside the current 20-line strip are skipped.
+  - Normal time is shown above the dial, and the date and battery percentage below it, clear of the hands.
+  - Has no Wi-Fi status indicator.

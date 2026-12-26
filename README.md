@@ -16,7 +16,7 @@ The board has an ESP32-S3, a 410×502 AMOLED panel, capacitive touch, an AXP2101
 - screen sleep/wake with panel sleep
 - light-sleep power management
 - on-device diagnostics
-- two watch faces
+- three watch faces, including an analog decimal-time dial
 
 The project is a learning and portfolio project. Every feature listed as implemented below has been run on the hardware. The [Current Development Status](#7-current-development-status) section separates what was tested from what wasn't.
 
@@ -57,11 +57,12 @@ Implemented and run on hardware:
 - **Swipe navigation:**
   - Swipe left from the face to a STATUS page, then a SETTINGS page, and right to go back.
   - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
-  - The SETTINGS page sets brightness (10–100 %) and screen-off time (10 s–5 min) with −/+ buttons, and has an on/off switch for raise-to-wake. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
+  - The SETTINGS page sets brightness (10–100 %), screen-off time (10 s–5 min) and the watch face with −/+ buttons, and has an on/off switch for raise-to-wake. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
   - The screen always wakes on the watch face.
-- **Two watch faces** (chosen at compile time):
+- **Three watch faces** (chosen on the SETTINGS page):
   - A split-flap clock with an animated flip and glowing numerals.
   - A seven-segment "LCD" face with a weekday, battery bars and charge/sync indicators.
+  - An analog decimal-time face: a 10-hour dial (French Revolutionary time) on which the hour hand turns once a day, with normal time in digits above it.
 
 ## 3. Hardware Components
 
@@ -96,7 +97,7 @@ Pin assignments and bus details are in [docs/hardware.md](docs/hardware.md).
  BOOT ─GPIO0┤ screen.c ── sleep/wake, fade, PM locks, panel SLEEP IN/OUT │
  Touch INT ─┤    │                                                      │
             │    ▼                                                      │
-            │ LVGL task (esp_lvgl_port) ── face_flip.c / face_lcd.c ──QSPI┼─► CO5300 AMOLED
+            │ LVGL task (esp_lvgl_port) ── face.c + face_*.c ──────QSPI┼─► CO5300 AMOLED
             │    ▲   face_tick 250 ms        battery_tick 5 s            │
             │    │                              │                       │
             │ main.c ── boot sequence, diagnostics, low-battery logic    │
@@ -136,6 +137,8 @@ Each item is documented in the commit history (hash in brackets). Details are in
 | Drain stayed ~8 %/h after that | The panel controller kept running at brightness 0. The CPU was held at 240 MHz whenever the screen was on. Wi-Fi synced on battery. | Panel DISPLAY OFF + SLEEP IN while dark. Frequency left to DFS. Wi-Fi sync only while charging. [1f6996b] |
 | No serial log after light sleep, so tests on battery couldn't be observed | USB-Serial-JTAG stops responding after light sleep until the chip is reset | Diagnostics are kept in `RTC_NOINIT` memory and printed after a USB-triggered reset. [83f89ae, 9a10a08] |
 | Linker error: multiple definition of `rtc_init` | ESP-IDF already defines `rtc_init()` | The RTC driver API is prefixed `ext_rtc_*`. [3bbb1da] |
+| Swipes between pages were often ignored | LVGL's gesture detection restarts whenever one touch reading moves less than 3 px, and fixes the direction as soon as 50 px are covered. Slow, uneven or slanted swipes were lost. | Swipe measured from the first touch point: 30 px sideways, and more sideways than vertical, at any speed. [02a1fe1] |
+| After running flat, the watch showed a green and white screen and sent nothing over USB until a full power-off | Not proven. A code review found that power-off was requested only once, and that a failed request at boot would hang the watch before the display was set up. | Power-off is retried until it works, plugging in USB cancels it, and each shutdown is noted in flash. **Not yet tested on hardware.** [1c99635] |
 
 ## 7. Current Development Status
 
@@ -156,12 +159,13 @@ Verified on hardware (recorded in commit messages):
 - No SPI errors and no leftover pixels across repeated wakes.
 - Sleep/wake by timeout, touch and BOOT on battery.
 - The flip animation.
-- Swiping between the pages, and waking back onto the face.
+- Swiping between the pages, and waking back onto the face. The new swipe detection was checked by hand and is clearly more reliable; no success rate was measured.
+- The decimal face, and changing face on the watch. The hand-angle maths was also tested on a PC over a full day.
 - Changing brightness and screen-off time on the watch, and keeping them after a restart.
 - Raise-to-wake: the sensor's Z axis was measured at −1026 mg lying face up, which set the axis sign. On the wrist, raises were detected and woke the screen about 0.1 s later, with no false wakes during the test. The battery cost hasn't been measured yet.
 
 Not yet verified:
-- **The low-battery power-off path.** The logic is implemented, but the battery has not been run down to the threshold on this firmware.
+- **The low-battery power-off path.** An earlier version was running when the battery went flat and the watch was found stuck, so it may not have worked. The retry logic added since has not been through a full discharge.
 - **RTC drift over a full day without a sync.**
 
 ## 8. Planned Improvements
@@ -170,7 +174,7 @@ Not implemented yet:
 
 - Step counting using the QMI8658's built-in pedometer.
 - Battery run with raise-to-wake on, to measure its cost.
-- More on-watch settings, for example choosing the watch face (both faces would need to be compiled in). Timezone, NTP server and resync interval are still compile-time options in menuconfig.
+- More on-watch settings. Timezone, NTP server and resync interval are still compile-time options in menuconfig.
 - Further standby reduction: identify which board peripherals draw current while the ESP32-S3 sleeps, and switch off unused rails through the AXP2101.
 - Direct current measurement (USB power meter or shunt) to back up the fuel-gauge figures, and a full-discharge battery-life test.
 - Further features such as a stopwatch, an alarm and weather.
@@ -189,7 +193,7 @@ Requirements: ESP-IDF v5.4 installed in `%USERPROFILE%\esp\v5.4\esp-idf` (the de
    ```
 
    From PowerShell, `. .\env.ps1` does the same, if script execution is allowed. Windows blocks scripts by default, so use `cmd` and `env.bat`.
-3. Configure the defaults with `idf.py menuconfig` → **Watch**. Brightness and screen timeout can also be changed on the watch, and a value saved there overrides the menuconfig default:
+3. Configure the defaults with `idf.py menuconfig` → **Watch**. Watch face, brightness, screen timeout and raise-to-wake can also be changed on the watch, and a value saved there overrides the menuconfig default:
    - watch face
    - screen timeout
    - brightness
@@ -202,7 +206,7 @@ Reading saved diagnostics after a test on battery: plug in USB and reset the wat
 
 ## 10. Project Images
 
-No photos or screenshots are in the repository yet. Planned: `docs/images/` with photos of both watch faces and an annotated log of the power-profiling output.
+No photos or screenshots are in the repository yet. Planned: `docs/images/` with photos of the three watch faces and an annotated log of the power-profiling output.
 
 ## AI-assisted development
 
