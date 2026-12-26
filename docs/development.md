@@ -29,6 +29,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 26 Dec | 8b822c4 | Workaround for a crash in LVGL's circle cache | call replaced (checked in the binary); crash seen once, can't be reproduced on demand |
 | 26 Dec | fa1b7d2 | Wandering hours face | checked on the watch; change of hour seen only in a PC preview |
 | 26 Dec | b4a5023 | Hold the watch face to change it | checked on the watch |
+| 26 Dec | 661b5e2 | Lazy watch face | checked on the watch; phrases and remarks tested on a PC |
 
 ## Troubleshooting case studies
 
@@ -119,7 +120,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
   2. Unplug, and note the time and %.
   3. Leave the watch untouched, or use it normally.
   4. Plug in, reset over USB, and read the saved diagnostics from the boot log.
-- The decimal-time and sun maths (`decimal_time.h`, `sun.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
+- The decimal-time and sun maths and the lazy face's words (`decimal_time.h`, `sun.h`, `lazy_text.c`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
 
 ## Known limitations
 

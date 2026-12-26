@@ -1,6 +1,6 @@
 # Firmware architecture
 
-ESP-IDF v5.4 application, single component (`main/`), about 3,900 lines of C. All watch faces are compiled in, and one is chosen on the watch.
+ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. All watch faces are compiled in, and one is chosen on the watch.
 
 ## Source files
 
@@ -24,6 +24,9 @@ ESP-IDF v5.4 application, single component (`main/`), about 3,900 lines of C. Al
 | `face_24h.c` | Analog 24-hour face with daylight |
 | `face_nixie.c` | Nixie tube face |
 | `face_wander.c` | Wandering hours face |
+| `face_lazy.c` | Lazy watch face |
+| `lazy_text.c/.h` | Its time phrases and remarks; no ESP-IDF dependencies, so they can be tested on a PC |
+| `daylight.c/.h` | Solar noon and whether the sun is up, at the configured place |
 | `dial.c/.h` | Drawing code and text fields shared by the analog faces |
 | `sun.h` | Sun position and length of day; no ESP-IDF dependencies, so it can be tested on a PC |
 | `lvgl_fix.c` | Link-time workaround for a crash in LVGL 9.5.0 |
@@ -185,3 +188,6 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
   - Three discs sit 120° apart on a wheel that turns once in three hours, under a 120° minute scale. As one hour leaves at 60, the next arrives at 0.
   - Brightness depends only on a disc's angle: full on the scale, dark at the bottom, where the disc's number changes.
   - The wheel moves in steps of 0.1° (every 3 s), and only the discs, spokes and pointer are redrawn.
+- **`face_lazy.c`**:
+  - Shows the time to the nearest five minutes in words, and a remark. A new remark is picked when the screen wakes and when the words change.
+  - Remarks are in a table with hours, weekdays and daylight conditions. A low battery, or a second look within a minute, takes over from the table. The same remark is never picked twice in a row.
