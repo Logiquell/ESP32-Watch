@@ -83,7 +83,23 @@ lv_obj_t *dial_layer(lv_obj_t *scr, lv_event_cb_t draw)
 
 lv_font_t *dial_font(int size)
 {
-    return lv_tiny_ttf_create_data(ttf_start, ttf_end - ttf_start, size);
+    static struct {
+        int size;
+        lv_font_t *font;
+    } made[12];
+    size_t i = 0;
+    while (i < sizeof(made) / sizeof(made[0]) && made[i].font) {
+        if (made[i].size == size) {
+            return made[i].font;
+        }
+        i++;
+    }
+    lv_font_t *font = lv_tiny_ttf_create_data(ttf_start, ttf_end - ttf_start, size);
+    if (i < sizeof(made) / sizeof(made[0])) {
+        made[i].size = size;
+        made[i].font = font;
+    }
+    return font;
 }
 
 lv_obj_t *dial_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color)

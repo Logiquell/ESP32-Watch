@@ -1,6 +1,11 @@
 /* Keeps the current watch face and forwards the face_* calls to it. */
 #include "face.h"
 
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+
+static const char *TAG = "face";
+
 static const face_ops_t *const FACES[FACE_COUNT] = {
     [FACE_FLIP]    = &face_flip,
     [FACE_LCD]     = &face_lcd,
@@ -38,6 +43,11 @@ lv_obj_t *face_select(int id)
     if (s_low_battery) {
         f->show_low_battery();
     }
+    /* Faces and their fonts stay in memory; screen transfers need a 16 KB internal block. */
+    ESP_LOGI(TAG, "%s: heap %s, internal DMA RAM %u free, largest block %u", f->name,
+             heap_caps_check_integrity_all(true) ? "ok" : "CORRUPT",
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     return s_scr[s_id];
 }
 

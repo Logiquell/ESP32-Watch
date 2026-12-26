@@ -305,6 +305,14 @@ static void use_tickless_lvgl_clock(void)
 
 void app_main(void)
 {
+    /*
+     * Put every malloc() above 256 bytes in PSRAM. By default blocks up to 16 KB go to internal
+     * RAM, and the font glyphs of all the watch faces together most likely filled it. Screen transfers need
+     * a 16 KB internal buffer, so from then on nothing could be drawn. Drivers and Wi-Fi ask
+     * for internal RAM explicitly and aren't affected.
+     */
+    heap_caps_malloc_extmem_enable(256);
+
     esp_reset_reason_t reason = esp_reset_reason();
     if (reason == ESP_RST_POWERON || s_diag_magic != DIAG_MAGIC) {
         s_diag_magic = DIAG_MAGIC;

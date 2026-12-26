@@ -36,6 +36,7 @@ typedef struct {
 void dial_screen_init(lv_obj_t *scr);
 /* Full-screen transparent object that is drawn by a callback. */
 lv_obj_t *dial_layer(lv_obj_t *scr, lv_event_cb_t draw);
+/* Ubuntu Medium in a size; each size is created once and shared, with its glyph cache. */
 lv_font_t *dial_font(int size);
 lv_obj_t *dial_label(lv_obj_t *parent, const lv_font_t *font, uint32_t color);
 void dial_text_create(dial_text_t *t, lv_obj_t *scr);
