@@ -27,6 +27,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 26 Dec | 02a1fe1 | Own swipe detection instead of LVGL's gestures | swipes clearly more reliable by hand |
 | 26 Dec | 00f7d72 | 24-hour daylight face; Nixie face | both checked on the watch; sun times compared with NOAA's formulas on a PC |
 | 26 Dec | 8b822c4 | Workaround for a crash in LVGL's circle cache | call replaced (checked in the binary); crash seen once, can't be reproduced on demand |
+| 26 Dec | fa1b7d2 | Wandering hours face | checked on the watch; change of hour seen only in a PC preview |
 
 ## Troubleshooting case studies
 

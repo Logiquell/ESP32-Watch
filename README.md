@@ -16,7 +16,7 @@ The board has an ESP32-S3, a 410×502 AMOLED panel, capacitive touch, an AXP2101
 - screen sleep/wake with panel sleep
 - light-sleep power management
 - on-device diagnostics
-- five watch faces, including analog decimal-time and 24-hour daylight dials
+- six watch faces, including decimal time, a 24-hour daylight dial and wandering hours
 
 The project is a learning and portfolio project. Every feature listed as implemented below has been run on the hardware. The [Current Development Status](#7-current-development-status) section separates what was tested from what wasn't.
 
@@ -59,12 +59,13 @@ Implemented and run on hardware:
   - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
   - The SETTINGS page sets brightness (10–100 %), screen-off time (10 s–5 min) and the watch face with −/+ buttons, and has an on/off switch for raise-to-wake. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
   - The screen always wakes on the watch face.
-- **Five watch faces** (chosen on the SETTINGS page):
+- **Six watch faces** (chosen on the SETTINGS page):
   - A split-flap clock with an animated flip and glowing numerals.
   - A seven-segment "LCD" face with a weekday, battery bars and charge/sync indicators.
   - An analog decimal-time face: a 10-hour dial (French Revolutionary time) on which the hour hand turns once a day, with normal time in digits above it.
   - An analog 24-hour face: one hand on a dial shaded with today's daylight, twilight and night for a configured place (default Reykjavík).
   - A Nixie face: four glowing tubes, with digits that fade as they change.
+  - A wandering hours face, after 17th-century night clocks: the hour itself travels along a minute scale.
 
 ## 3. Hardware Components
 
@@ -162,7 +163,7 @@ Verified on hardware (recorded in commit messages):
 - Sleep/wake by timeout, touch and BOOT on battery.
 - The flip animation.
 - Swiping between the pages, and waking back onto the face. The new swipe detection was checked by hand and is clearly more reliable; no success rate was measured.
-- The decimal, 24-hour and Nixie faces, and changing face on the watch. The decimal hand angles were also tested on a PC over a full day, and the sun times against NOAA's formulas for every day of 2026 (within about 4 minutes).
+- The decimal, 24-hour, Nixie and wandering hours faces (the last not yet at a change of hour), and changing face on the watch. The decimal hand angles were also tested on a PC over a full day, and the sun times against NOAA's formulas for every day of 2026 (within about 4 minutes).
 - Changing brightness and screen-off time on the watch, and keeping them after a restart.
 - Raise-to-wake: the sensor's Z axis was measured at −1026 mg lying face up, which set the axis sign. On the wrist, raises were detected and woke the screen about 0.1 s later, with no false wakes during the test. The battery cost hasn't been measured yet.
 
