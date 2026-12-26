@@ -3,8 +3,8 @@
  *
  * Watch face picked on the SETTINGS page: vintage flip clock (face_flip.c, default),
  * 80s digital LCD (face_lcd.c), analog decimal time (face_decimal.c), analog 24-hour
- * dial with daylight (face_24h.c), Nixie tubes (face_nixie.c) or wandering hours
- * (face_wander.c).
+ * dial with daylight (face_24h.c), Nixie tubes (face_nixie.c), wandering hours
+ * (face_wander.c) or the time in lazy words (face_lazy.c).
  * Time comes from the PCF85063 RTC at boot (or the build time if the RTC lost
  * power), then syncs over Wi-Fi (NTP), which also updates the RTC.
  */

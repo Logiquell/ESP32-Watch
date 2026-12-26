@@ -7,6 +7,7 @@
  */
 #include "face.h"
 
+#include "daylight.h"
 #include "dial.h"
 #include "sun.h"
 
@@ -95,20 +96,6 @@ static void invalidate_hand(void)
     lv_obj_invalidate_area(s_hand, &a);
 }
 
-/* Minutes that local time is ahead of UTC. */
-static int utc_offset_min(const struct tm *local)
-{
-    struct tm l = *local, u;
-    time_t t = mktime(&l);
-    gmtime_r(&t, &u);
-    int d = (l.tm_hour - u.tm_hour) * 60 + l.tm_min - u.tm_min;
-    if (l.tm_yday != u.tm_yday) {
-        bool ahead = l.tm_year != u.tm_year ? l.tm_year > u.tm_year : l.tm_yday > u.tm_yday;
-        d += ahead ? 1440 : -1440;
-    }
-    return d;
-}
-
 /* Work out today's light; only needed when the date changes. */
 static void update_sky(const struct tm *tm)
 {
@@ -117,10 +104,10 @@ static void update_sky(const struct tm *tm)
     }
     s_year = tm->tm_year;
     s_yday = tm->tm_yday;
-    sun_day_t sun = sun_day(tm->tm_year + 1900, tm->tm_yday, CONFIG_WATCH_LONGITUDE_X100 / 100.0f);
-    s_noon = (int)lroundf(sun.noon_utc) + utc_offset_min(tm);
+    float decl;
+    daylight_today(tm, &s_noon, &decl);
     for (size_t i = 0; i < SKY_COUNT; i++) {
-        s_half[i] = (int)lroundf(sun_half_span(sun.decl, CONFIG_WATCH_LATITUDE_X100 / 100.0f, SKY[i].alt));
+        s_half[i] = (int)lroundf(sun_half_span(decl, DAYLIGHT_LAT, SKY[i].alt));
     }
     lv_obj_invalidate(s_dial);
 }

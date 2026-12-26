@@ -16,6 +16,8 @@ menu "Watch"
             bool "Nixie tubes"
         config WATCH_FACE_WANDER
             bool "Wandering hours"
+        config WATCH_FACE_LAZY
+            bool "Lazy watch (rough time in words)"
     endchoice
 
     config WATCH_SCREEN_TIMEOUT_S
@@ -51,7 +53,7 @@ menu "Watch"
         range -8900 8900
         default 6415
         help
-            Place whose daylight the 24-hour face shows. Default: Reykjavik (64.15 N, 21.94 W).
+            Place whose daylight the 24-hour and lazy faces use. Default: Reykjavik (64.15 N, 21.94 W).
 
     config WATCH_LONGITUDE_X100
         int "Longitude in hundredths of a degree (east positive)"
