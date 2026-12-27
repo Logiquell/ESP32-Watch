@@ -21,7 +21,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `face_flip.c` | Split-flap face (default) |
 | `face_lcd.c` | Seven-segment LCD face |
 | `face_decimal.c` | Analog decimal-time face |
-| `face_24h.c` | Analog 24-hour face with daylight |
+| `face_24h.c` | Analog 24-hour face with daylight and moon phase |
+| `moon.h` | Phase and picture of the moon, and when it's up |
 | `face_nixie.c` | Nixie tube face |
 | `face_wander.c` | Wandering hours face |
 | `face_lazy.c` | Lazy watch face |
