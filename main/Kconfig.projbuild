@@ -18,6 +18,8 @@ menu "Watch"
             bool "Wandering hours"
         config WATCH_FACE_LAZY
             bool "Lazy watch (rough time in words)"
+        config WATCH_FACE_EDGE
+            bool "Edge (seconds along the edge of the glass)"
     endchoice
 
     config WATCH_SCREEN_TIMEOUT_S

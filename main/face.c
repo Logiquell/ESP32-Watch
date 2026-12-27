@@ -14,6 +14,7 @@ static const face_ops_t *const FACES[FACE_COUNT] = {
     [FACE_NIXIE]   = &face_nixie,
     [FACE_WANDER]  = &face_wander,
     [FACE_LAZY]    = &face_lazy,
+    [FACE_EDGE]    = &face_edge,
 };
 
 static lv_obj_t *s_scr[FACE_COUNT];

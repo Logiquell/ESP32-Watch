@@ -37,6 +37,8 @@ void settings_load(settings_t *out)
     out->face = FACE_WANDER;
 #elif CONFIG_WATCH_FACE_LAZY
     out->face = FACE_LAZY;
+#elif CONFIG_WATCH_FACE_EDGE
+    out->face = FACE_EDGE;
 #elif CONFIG_WATCH_FACE_LCD
     out->face = FACE_LCD;
 #else
