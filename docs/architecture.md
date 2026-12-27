@@ -27,6 +27,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `face_wander.c` | Wandering hours face |
 | `face_lazy.c` | Lazy watch face |
 | `lazy_text.c/.h` | Its time phrases and remarks; no ESP-IDF dependencies, so they can be tested on a PC |
+| `face_edge.c` | Edge face: seconds along the edge of the glass |
+| `screen_shape.h` | Measured outline of the visible screen, and points along it; no ESP-IDF dependencies |
 | `daylight.c/.h` | Solar noon and whether the sun is up, at the configured place |
 | `dial.c/.h` | Drawing code and text fields shared by the analog faces |
 | `sun.h` | Sun position and length of day; no ESP-IDF dependencies, so it can be tested on a PC |
@@ -179,8 +181,8 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
   - Normal time is shown above the dial, and the date and battery percentage below it, clear of the hands.
   - Has no Wi-Fi status indicator.
 - **`face_24h.c`**:
-  - One hand goes round once a day, with midnight at the top and noon at the bottom. Marks are 10 minutes apart, and the exact time is shown in digits.
-  - The disc shows day, civil, nautical and astronomical twilight, and night. The bands are worked out from the sun's declination and the equation of time when the date changes, for the latitude and longitude set in menuconfig.
+  - The hour hand goes round once a day, with midnight at the top and noon at the bottom. The minute hand goes round once an hour, and the exact time is shown in digits.
+  - The ring shows day, civil, nautical and astronomical twilight, and night. The bands are worked out from the sun's declination and the equation of time when the date changes, for the latitude and longitude set in menuconfig.
   - Each band is centred on solar noon and drawn over the darker one, so days without night, or with sunset after midnight, need no special handling.
 - **`face_nixie.c`**:
   - Each digit is a finished 96 × 270 px RGB565 image of the whole tube, embedded in the firmware (580 KB in all). The glow is dithered so it shows no bands.
@@ -192,3 +194,7 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
 - **`face_lazy.c`**:
   - Shows the time to the nearest five minutes in words, and a remark. A new remark is picked when the screen wakes and when the words change.
   - Remarks are in a table with hours, weekdays and daylight conditions. A low battery, or a second look within a minute, takes over from the table. The same remark is never picked twice in a row.
+- **`face_edge.c`**:
+  - 60 marks follow the visible edge of the screen (1 px in, corner radius 114 px). They are equally far apart along the edge, not at equal angles, so the dot covers the same distance every second.
+  - Once a second, only the marks and dots that change are redrawn. The whole track is redrawn at the full minute.
+  - Has no Wi-Fi status indicator.

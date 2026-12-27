@@ -32,6 +32,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 26 Dec | 661b5e2 | Lazy watch face | checked on the watch; phrases and remarks tested on a PC |
 | 26 Dec | 1aa0810 | Block heap corruption by the BSP; face data in PSRAM; shared fonts | heap check ok at boot; faces changed by hand without trouble; memory use after changing faces **not measured** |
 | 27 Dec | 0a5d861 | 24-hour face redesigned: moon phase, daylight ring, minute hand, day length | look checked on the watch; on a PC, 10 new and full moons within 15 min, and 21 moonrises and moonsets within 2 min of US Naval Observatory times |
+| 27 Dec | af0c8f8 | Edge face; visible screen outline measured | outline measured by eye with a temporary test screen; look checked on the watch; track positions compared with a separate calculation on a PC |
 
 ## Troubleshooting case studies
 
@@ -133,7 +134,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
   2. Unplug, and note the time and %.
   3. Leave the watch untouched, or use it normally.
   4. Plug in, reset over USB, and read the saved diagnostics from the boot log.
-- The decimal-time, sun and moon maths and the lazy face's words (`decimal_time.h`, `sun.h`, `moon.h`, `lazy_text.c`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
+- The decimal-time, sun and moon maths and the lazy face's words (`decimal_time.h`, `sun.h`, `moon.h`, `lazy_text.c`) and the Edge face's track (`screen_shape.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
 
 ## Known limitations
 
