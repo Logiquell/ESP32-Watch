@@ -13,7 +13,7 @@
  *   face_lcd.c     - 80s digital LCD
  *   face_decimal.c - analog decimal (10-hour) dial, with normal time in digits
  *   face_24h.c     - analog 24-hour dial shaded with today's daylight and twilight
- *   face_nixie.c   - four glowing Nixie tubes
+ *   face_nixie.c   - glowing Nixie digits, a new colour each minute
  *   face_wander.c  - wandering hours: the hour travels along a minute scale
  *   face_lazy.c    - the time in rough words, with a remark
  *   face_edge.c    - seconds along the edge of the glass, large digits inside
