@@ -23,7 +23,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `face_decimal.c` | Analog decimal-time face |
 | `face_24h.c` | Analog 24-hour face with daylight and moon phase |
 | `moon.h` | Phase and picture of the moon, and when it's up |
-| `face_nixie.c` | Nixie tube face |
+| `face_nixie.c` | Nixie face |
+| `neon.h` | Paints its glowing digits in any of eight colours; no ESP-IDF dependencies, so it can be tested on a PC |
 | `face_wander.c` | Wandering hours face |
 | `face_lazy.c` | Lazy watch face |
 | `lazy_text.c/.h` | Its time phrases and remarks; no ESP-IDF dependencies, so they can be tested on a PC |
@@ -33,7 +34,7 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `dial.c/.h` | Drawing code and text fields shared by the analog faces |
 | `sun.h` | Sun position and length of day; no ESP-IDF dependencies, so it can be tested on a PC |
 | `lib_fixes.c` | Link-time workarounds: heap corruption by the BSP at start, and a crash in LVGL 9.5.0 |
-| `assets/nixie.bin` | Nixie tube images, drawn by `tools/nixie_gen.py` |
+| `assets/nixie.bin` | Shapes of the Nixie digits, made by `tools/nixie_gen.py` |
 | `decimal_time.h` | Decimal-time hand angles: integer maths with no ESP-IDF dependencies, so it can be tested on a PC |
 | `Kconfig.projbuild` | menuconfig "Watch" menu |
 | `wifi_secrets.example.h` | Template for the git-ignored `wifi_secrets.h` |
@@ -185,8 +186,10 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
   - The ring shows day, civil, nautical and astronomical twilight, and night. The bands are worked out from the sun's declination and the equation of time when the date changes, for the latitude and longitude set in menuconfig.
   - Each band is centred on solar noon and drawn over the darker one, so days without night, or with sunset after midnight, need no special handling.
 - **`face_nixie.c`**:
-  - Each digit is a finished 96 × 270 px RGB565 image of the whole tube, embedded in the firmware (580 KB in all). The glow is dithered so it shows no bands.
-  - A digit that changes fades out over the new one in 300 ms. On the hour, all tubes run through every digit once.
+  - Each digit is stored as a map of 174 × 260 bytes: the distance from every pixel to the nearest lit line (498 KB for all digits and the colon).
+  - `neon.h` lays the four digits and the colon over each other, keeping the smallest distance, so their glows join up. A table then turns distance into colour, with dithering so that the glow shows no bands. This takes 30 ms on the watch.
+  - The colour is the minute of the day modulo 8. The new picture is painted into a second buffer in PSRAM and the old one fades out over it in 300 ms. The lines at the edge and the texts change colour in one step, because fading them would redraw the whole screen for every frame.
+  - On the hour, all digits run through 0–9 once.
 - **`face_wander.c`**:
   - Three discs sit 120° apart on a wheel that turns once in three hours, under a 120° minute scale. As one hour leaves at 60, the next arrives at 0.
   - Brightness depends only on a disc's angle: full on the scale, dark at the bottom, where the disc's number changes.

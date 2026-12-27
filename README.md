@@ -70,7 +70,7 @@ Implemented and run on hardware:
   - A seven-segment "LCD" face with a weekday, battery bars and charge/sync indicators.
   - An analog decimal-time face: a 10-hour dial (French Revolutionary time) on which the hour hand turns once a day, with normal time in digits above it.
   - An analog 24-hour face: an hour hand that goes round once a day and a normal minute hand. The ring shows today's daylight, twilight and night for a configured place (default Reykjavík), with markers for sunrise, sunset, moonrise and moonset, and a green glow while it's dark enough for northern lights (not a forecast). The middle shows the moon in its current phase. The corners show the date, the battery, the day length and its change since yesterday.
-  - A Nixie face: four glowing tubes, with digits that fade as they change.
+  - A Nixie face: glowing digits inside thin lines that follow the edge of the glass. Everything takes a new colour each minute, eight in all, starting from the orange of a real tube.
   - A wandering hours face, after 17th-century night clocks: the hour itself travels along a minute scale.
   - A lazy watch: the time to the nearest five minutes in words, with a teasing remark that suits the moment.
   - An Edge face: the seconds run along the edge of the glass, following its rounded corners, around a large digital time.
