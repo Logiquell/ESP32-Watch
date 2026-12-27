@@ -2,6 +2,12 @@
 
 Custom firmware for the Waveshare ESP32-S3-Touch-AMOLED-2.06 watch board, written in C with ESP-IDF v5.4 and LVGL 9.5. The firmware is a working watch: it shows the time and battery state and keeps time with a battery-backed RTC and NTP. Most of the work went into power management: the standby drain was measured, diagnosed and reduced from about 10–12 %/h to about 3.3 %/h.
 
+<p align="center">
+  <img src="docs/images/face-24h.jpg" width="360" alt="The watch showing the 24-hour face at 00:39 on 27 December, with a waning moon in the middle and a ring of daylight, twilight and night around it">
+  <br>
+  <em>The 24-hour face: moon phase in the middle, and today's daylight, sunrise, sunset, moonrise and moonset on the ring.</em>
+</p>
+
 More detail is in [docs/](docs/):
 - [hardware.md](docs/hardware.md): parts, buses and pin assignments
 - [architecture.md](docs/architecture.md): firmware modules and data flow
@@ -214,7 +220,7 @@ Reading saved diagnostics after a test on battery: plug in USB and reset the wat
 
 ## 10. Project Images
 
-No photos or screenshots are in the repository yet. Planned: `docs/images/` with photos of the watch faces and an annotated log of the power-profiling output.
+The photo at the top was taken on 27 December 2026; its colours are bluer than on the watch itself, where the moon is grey. Planned: photos of the other faces and an annotated log of the power-profiling output.
 
 ## AI-assisted development
 
