@@ -85,6 +85,18 @@ The firmware only enables the gauge and ADC, and sets the power-off bit. It does
 
 Measured orientation: lying face up, the sensor reads x ≈ 30, y ≈ 90, z ≈ −1026 mg. The screen therefore faces the sensor's −Z axis.
 
+## Visible screen area
+
+Measured by eye on this watch with a temporary test screen: three nested frames whose distance to the edge and corner radius could be changed on the watch, until the outer frame followed the glass evenly.
+
+| | |
+|---|---|
+| Panel | 410×502 px |
+| Hidden at the edge | 1 px |
+| Corner radius of the visible area | 114 px |
+
+The corner circles are therefore centred 115 px from both edges. A point nearer to a corner than that is visible if it lies within 114 px of the circle's centre.
+
 ## AMOLED panel commands (`main/screen.c`)
 
 The panel is driven by the BSP. For screen-off, the firmware sends these commands itself, using the QSPI command framing `(0x02 << 24) | (cmd << 8)`:
