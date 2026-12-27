@@ -19,7 +19,8 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `settings.c/.h` | Loads settings from NVS at boot (menuconfig defaults otherwise); saves 3 s after the last change; also keeps the low-battery shutdown note |
 | `face.c/.h` | Face interface (`face_ops_t`), and the current face that the `face_*` calls go to |
 | `face_flip.c` | Split-flap face (default) |
-| `face_lcd.c` | Seven-segment LCD face |
+| `face_segment.c` | Segment and Backlight faces: glowing segment digits, or dark ones on a coloured backlight |
+| `segment.h` | Paints both; no ESP-IDF dependencies, so it can be tested on a PC |
 | `face_decimal.c` | Analog decimal-time face |
 | `face_24h.c` | Analog 24-hour face with daylight and moon phase |
 | `moon.h` | Phase and picture of the moon, and when it's up |
@@ -35,6 +36,7 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `sun.h` | Sun position and length of day; no ESP-IDF dependencies, so it can be tested on a PC |
 | `lib_fixes.c` | Link-time workarounds: heap corruption by the BSP at start, and a crash in LVGL 9.5.0 |
 | `assets/nixie.bin` | Shapes of the Nixie digits, made by `tools/nixie_gen.py` |
+| `assets/segment.bin` | Shapes of the segment digits, letters and battery symbol, made by `tools/segment_gen.py` |
 | `decimal_time.h` | Decimal-time hand angles: integer maths with no ESP-IDF dependencies, so it can be tested on a PC |
 | `Kconfig.projbuild` | menuconfig "Watch" menu |
 | `wifi_secrets.example.h` | Template for the git-ignored `wifi_secrets.h` |
@@ -171,10 +173,14 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
   - The glow is 8 offset, low-opacity copies drawn in a draw-event callback. LVGL's blur would band across the 20-line draw strips.
   - Shows the date at the top and the battery percentage at the bottom. The battery figure blinks at ≤ 15 %.
   - Has no Wi-Fi status indicator.
-- **`face_lcd.c`**:
-  - Seven-segment digits drawn as rectangles, with faint "ghost" segments.
-  - Shows HH:MM with a blinking colon, plus seconds, the date and weekday flags.
-  - Indicators: 4-bar battery gauge, CHG, SYNC, ERR.
+- **`face_segment.c`** (two faces):
+  - Works like the Nixie face: each character is stored as a map of distances to the edge of its segments (985 KB in all), combined into one picture and coloured through tables. The colours are the same as Nixie's.
+  - Digits have 7 segments and letters 14. Unlit segments stay faintly visible.
+  - Shows HH:MM, the date, a battery symbol with five bars, the percentage (blinking at ≤ 15 %) and a bolt while charging.
+  - The Backlight face multiplies a stored brightness map by the darkness of the segments and of their shadow, 2 px right and 3 px down.
+  - The picture is painted once a minute (about 50 ms glowing, 110 ms backlit, measured on the watch) and fades in over 300 ms. When only the battery changes, just that part is painted.
+  - The two faces share their buffers in PSRAM, as only one is shown at a time.
+  - Has no Wi-Fi status indicator.
 - **`face_decimal.c`**:
   - A day has 10 decimal hours of 100 minutes of 100 seconds. 10 is at the top (midnight) and 5 at the bottom (noon).
   - The hour hand turns once a day, the minute hand every 2 h 24 min and the second hand every 86.4 s, moved four times a second.

@@ -34,6 +34,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 27 Dec | 0a5d861 | 24-hour face redesigned: moon phase, daylight ring, minute hand, day length | look checked on the watch; on a PC, 10 new and full moons within 15 min, and 21 moonrises and moonsets within 2 min of US Naval Observatory times |
 | 27 Dec | af0c8f8 | Edge face; visible screen outline measured | outline measured by eye with a temporary test screen; look checked on the watch; track positions compared with a separate calculation on a PC |
 | 27 Dec | a19c35e | Nixie face redesigned: no tubes, a new colour each minute, lines along the edge | look checked on the watch; painting measured at 30 ms; all eight colours drawn on a PC with the same code |
+| 27 Dec | 1594e0f | LCD face replaced by the Segment and Backlight faces; allocations over 64 bytes to PSRAM | look checked on the watch; painting tested on a PC; heap ok and 142 KB internal RAM free (largest block 40 KB) after opening all nine faces |
 
 ## Troubleshooting case studies
 
@@ -110,7 +111,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 - **Cause of the boot crash:** the core dump had a code address, `lvgl_port_flush_rgb_vsync_ready_callback`, where a heap block size should be. The BSP adds this SPI display with `lvgl_port_add_disp_rgb()`. That casts the driver's 76-byte `sh8601_panel_t` to a 320-byte `esp_rgb_panel_t` and writes 20 bytes at offset 272, outside the allocation. The same call was made at every earlier start, with no visible effect at boot.
 - **Fix:** the linker replaces `esp_lcd_rgb_panel_register_event_callbacks()` with a function that does nothing (`lib_fixes.c`). There is no RGB panel, so the callbacks were never used.
 - **Checked:** the replacement is in the binary, the watch boots, and the heap check passes at boot with the first face. The faces were then changed by hand without trouble.
-- **Not checked:** heap state and free memory after visiting all faces. The recording of that test was empty, because USB serial had stopped after light sleep. The firmware logs both at every face change.
+- **Checked later (1594e0f):** the first recording of all faces was empty, because USB serial had stopped after light sleep. A second one, after lowering the limit from 256 to 64 bytes, covered all nine faces: heap ok at every change, and internal DMA RAM went from 257 KB free (largest block 144 KB) at start to 197 KB after a Wi-Fi sync and 142 KB (largest block 40 KB) at the end. A screen transfer needs 16 KB.
 - **Possible link:** this corruption may have played a part in the crash in case 6. That is not proven.
 
 ## Design decisions and trade-offs
@@ -135,7 +136,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
   2. Unplug, and note the time and %.
   3. Leave the watch untouched, or use it normally.
   4. Plug in, reset over USB, and read the saved diagnostics from the boot log.
-- The decimal-time, sun and moon maths, the lazy face's words (`decimal_time.h`, `sun.h`, `moon.h`, `lazy_text.c`), the Edge face's track (`screen_shape.h`) and the Nixie digits (`neon.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
+- The decimal-time, sun and moon maths, the lazy face's words (`decimal_time.h`, `sun.h`, `moon.h`, `lazy_text.c`), the Edge face's track (`screen_shape.h`), the Nixie digits (`neon.h`) and the segment faces (`segment.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
 
 ## Known limitations
 
@@ -146,6 +147,6 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 - **The LVGL crash is worked around, not explained** (see 6 above).
 - **Some hardware is unused:** audio and microSD aren't used, and only the IMU's accelerometer is used (not the gyroscope or pedometer).
 - **Raise-to-wake is tuned from one person's test:** the thresholds (300/600 mg, 1.5 s, 200 ms) were tested briefly on one wrist. Its battery cost hasn't been measured.
-- **Only the LCD face has a Wi-Fi status indicator.** With the others, the STATUS page shows it.
+- **No face shows the Wi-Fi status.** The STATUS page does.
 - **The remaining standby drain is not broken down:** after the fixes, the ESP32-S3 itself sleeps 97 % of the time. The rest of the board (panel rail, touch, PSRAM, IMU, audio) hasn't been measured or switched off.
 - **Comment inconsistency in `main.c`:** the comment above the restart diagnostics says they are printed every 30 s; the code logs them every 60 s.

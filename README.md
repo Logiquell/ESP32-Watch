@@ -22,7 +22,7 @@ The board has an ESP32-S3, a 410×502 AMOLED panel, capacitive touch, an AXP2101
 - screen sleep/wake with panel sleep
 - light-sleep power management
 - on-device diagnostics
-- eight watch faces, including decimal time, a 24-hour dial with daylight and moon phase, and wandering hours
+- nine watch faces, including decimal time, a 24-hour dial with daylight and moon phase, and wandering hours
 
 The project is a learning and portfolio project. Every feature listed as implemented below has been run on the hardware. The [Current Development Status](#7-current-development-status) section separates what was tested from what wasn't.
 
@@ -65,9 +65,9 @@ Implemented and run on hardware:
   - The STATUS page shows battery % and voltage, the power source, the last sync time, the Wi-Fi state and the uptime, refreshed every second.
   - The SETTINGS page sets brightness (10–100 %), screen-off time (10 s–5 min) and the watch face with −/+ buttons, and has an on/off switch for raise-to-wake. Changes apply immediately and are saved to NVS flash 3 s after the last tap, so they survive restarts and reflashing.
   - The screen always wakes on the watch face.
-- **Eight watch faces** (hold a finger on the face for the next one, or choose on the SETTINGS page):
+- **Nine watch faces** (hold a finger on the face for the next one, or choose on the SETTINGS page):
   - A split-flap clock with an animated flip and glowing numerals.
-  - A seven-segment "LCD" face with a weekday, battery bars and charge/sync indicators.
+  - Two faces with slanted segment digits like those of old desk clocks, with the date, a battery symbol and a charging bolt in the same style: glowing on black, or dark on a coloured backlight. They take a new colour each minute, like the Nixie face.
   - An analog decimal-time face: a 10-hour dial (French Revolutionary time) on which the hour hand turns once a day, with normal time in digits above it.
   - An analog 24-hour face: an hour hand that goes round once a day and a normal minute hand. The ring shows today's daylight, twilight and night for a configured place (default Reykjavík), with markers for sunrise, sunset, moonrise and moonset, and a green glow while it's dark enough for northern lights (not a forecast). The middle shows the moon in its current phase. The corners show the date, the battery, the day length and its change since yesterday.
   - A Nixie face: glowing digits inside thin lines that follow the edge of the glass. Everything takes a new colour each minute, eight in all, starting from the orange of a real tube.
@@ -150,7 +150,7 @@ Each item is documented in the commit history (hash in brackets). Details are in
 | Linker error: multiple definition of `rtc_init` | ESP-IDF already defines `rtc_init()` | The RTC driver API is prefixed `ext_rtc_*`. [3bbb1da] |
 | Swipes between pages were often ignored | LVGL's gesture detection restarts whenever one touch reading moves less than 3 px, and fixes the direction as soon as 50 px are covered. Slow, uneven or slanted swipes were lost. | Swipe measured from the first touch point: 30 px sideways, and more sideways than vertical, at any speed. [02a1fe1] |
 | After running flat, the watch showed a green and white screen and sent nothing over USB until a full power-off | Partly known. A core dump from that morning shows a crash in LVGL: a drawing thread read a rounded-corner cache entry that had been zeroed. Why the watch then stayed stuck is not known. | LVGL's cache cleanup, which doesn't check for entries in use, is replaced at link time [8b822c4]. A review also found two faults in the low-battery shutdown, now fixed but **not yet tested** [1c99635]. |
-| After changing watch faces, the screen stopped updating while the firmware kept running | Every screen transfer failed. Most likely the glyph caches of all visited faces had filled internal RAM, leaving no 16 KB block for the transfer; free memory wasn't measured. | Allocations over 256 bytes go to PSRAM, and faces share fonts. [1aa0810] |
+| After changing watch faces, the screen stopped updating while the firmware kept running | Every screen transfer failed. Most likely the glyph caches of all visited faces had filled internal RAM, leaving no 16 KB block for the transfer; free memory wasn't measured at the time. | Allocations over 64 bytes go to PSRAM, and faces share fonts. After opening all nine faces, the largest free block is 40 KB. [1aa0810, 1594e0f] |
 | That fix made the watch restart in a loop | The BSP registers RGB-panel callbacks on this SPI panel, which writes 20 bytes past the end of the driver's 76-byte structure at every start. The new memory layout put heap data there. | The call is replaced at link time. Heap check passes at boot. [1aa0810] |
 
 ## 7. Current Development Status
@@ -173,7 +173,7 @@ Verified on hardware (recorded in commit messages):
 - Sleep/wake by timeout, touch and BOOT on battery.
 - The flip animation.
 - Swiping between the pages, and waking back onto the face. The new swipe detection was checked by hand and is clearly more reliable; no success rate was measured.
-- The decimal, 24-hour, Nixie, wandering hours (not yet at a change of hour), lazy and Edge faces, and changing face on the watch, by holding a finger on it or in SETTINGS. The decimal hand angles were also tested on a PC over a full day, the moon's phase and rising times against published ones, and the sun times against NOAA's formulas for every day of 2026 (within about 4 minutes).
+- The decimal, 24-hour, Nixie, wandering hours (not yet at a change of hour), lazy, Edge, Segment and Backlight faces, and changing face on the watch, by holding a finger on it or in SETTINGS. The decimal hand angles were also tested on a PC over a full day, the moon's phase and rising times against published ones, and the sun times against NOAA's formulas for every day of 2026 (within about 4 minutes).
 - Changing brightness and screen-off time on the watch, and keeping them after a restart.
 - Raise-to-wake: the sensor's Z axis was measured at −1026 mg lying face up, which set the axis sign. On the wrist, raises were detected and woke the screen about 0.1 s later, with no false wakes during the test. The battery cost hasn't been measured yet.
 
