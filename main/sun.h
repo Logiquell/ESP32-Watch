@@ -44,3 +44,9 @@ static inline float sun_half_span(float decl, float lat, float alt)
               (cosf(lat * SUN_RAD) * cosf(decl * SUN_RAD));
     return c >= 1.0f ? 0.0f : c <= -1.0f ? 720.0f : acosf(c) / SUN_RAD * 4.0f;
 }
+
+/* Minutes of daylight on a day; yday can be -1 for the last day of the year before. */
+static inline float sun_day_length(int year, int yday, float lat, float lon)
+{
+    return 2 * sun_half_span(sun_day(year, yday, lon).decl, lat, SUN_ALT_DAY);
+}
