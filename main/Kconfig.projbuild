@@ -6,8 +6,8 @@ menu "Watch"
 
         config WATCH_FACE_FLIP
             bool "Vintage flip clock (radium glow)"
-        config WATCH_FACE_LCD
-            bool "80s digital LCD"
+        config WATCH_FACE_SEGMENT
+            bool "Glowing seven-segment digits"
         config WATCH_FACE_DECIMAL
             bool "Analog decimal time (10-hour dial)"
         config WATCH_FACE_24H
@@ -20,6 +20,8 @@ menu "Watch"
             bool "Lazy watch (rough time in words)"
         config WATCH_FACE_EDGE
             bool "Edge (seconds along the edge of the glass)"
+        config WATCH_FACE_BACKLIGHT
+            bool "Dark seven-segment digits on a coloured backlight"
     endchoice
 
     config WATCH_SCREEN_TIMEOUT_S

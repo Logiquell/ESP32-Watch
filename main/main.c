@@ -2,7 +2,7 @@
  * ESP32-S3 AMOLED 2.06" watch.
  *
  * Watch face picked on the SETTINGS page: vintage flip clock (face_flip.c, default),
- * 80s digital LCD (face_lcd.c), analog decimal time (face_decimal.c), analog 24-hour
+ * seven-segment digits (face_segment.c, two faces), analog decimal time (face_decimal.c), analog 24-hour
  * dial with daylight (face_24h.c), Nixie digits (face_nixie.c), wandering hours
  * (face_wander.c), the time in lazy words (face_lazy.c) or seconds along the edge of the
  * glass (face_edge.c).
@@ -307,12 +307,12 @@ static void use_tickless_lvgl_clock(void)
 void app_main(void)
 {
     /*
-     * Put every malloc() above 256 bytes in PSRAM. By default blocks up to 16 KB go to internal
+     * Put every malloc() above 64 bytes in PSRAM. By default blocks up to 16 KB go to internal
      * RAM, and the font glyphs of all the watch faces together most likely filled it. Screen transfers need
      * a 16 KB internal buffer, so from then on nothing could be drawn. Drivers and Wi-Fi ask
      * for internal RAM explicitly and aren't affected.
      */
-    heap_caps_malloc_extmem_enable(256);
+    heap_caps_malloc_extmem_enable(64);
 
     esp_reset_reason_t reason = esp_reset_reason();
     if (reason == ESP_RST_POWERON || s_diag_magic != DIAG_MAGIC) {

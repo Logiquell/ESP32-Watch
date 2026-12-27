@@ -8,13 +8,14 @@ static const char *TAG = "face";
 
 static const face_ops_t *const FACES[FACE_COUNT] = {
     [FACE_FLIP]    = &face_flip,
-    [FACE_LCD]     = &face_lcd,
+    [FACE_SEGMENT] = &face_segment,
     [FACE_DECIMAL] = &face_decimal,
     [FACE_24H]     = &face_24h,
     [FACE_NIXIE]   = &face_nixie,
     [FACE_WANDER]  = &face_wander,
     [FACE_LAZY]    = &face_lazy,
     [FACE_EDGE]    = &face_edge,
+    [FACE_BACKLIGHT] = &face_backlight,
 };
 
 static lv_obj_t *s_scr[FACE_COUNT];

@@ -9,6 +9,7 @@
  * far every pixel is from the lit line. The nearest line of all digits decides how bright a
  * pixel is, so their glows join up, and one table turns distance into colour. No ESP-IDF
  * dependencies, so it can be tested on a PC.
+ * The colours are also used by the segment faces (segment.h).
  */
 
 /* Keep in step with tools/nixie_gen.py. */
@@ -53,13 +54,29 @@ static inline uint32_t neon_rgb(int color, float brightness)
     return rgb;
 }
 
+/* Screen values 0-1 to RGB565. d: 0-15, varied from pixel to pixel by neon_dither(). */
+static inline uint16_t neon_565(const float v[3], int d)
+{
+    static const uint8_t BAYER[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+    static const int MAX[3] = {31, 63, 31};
+    int q[3];
+    for (int c = 0; c < 3; c++) {
+        q[c] = (int)(v[c] * MAX[c] + (v[c] > 0.004f ? (BAYER[d] + 0.5f) / 16 : 0));
+        q[c] = q[c] > MAX[c] ? MAX[c] : q[c];
+    }
+    return (uint16_t)(q[0] << 11 | q[1] << 5 | q[2]);
+}
+
+static inline int neon_dither(int x, int y)
+{
+    return (y & 3) << 2 | (x & 3);
+}
+
 /* RGB565 for each distance, in 16 versions for dithering: the dim glow would show bands. */
 typedef uint16_t neon_table_t[16][256];
 
 static inline void neon_table(neon_table_t table, int color)
 {
-    static const uint8_t BAYER[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
-    static const int MAX[3] = {31, 63, 31};
     const neon_color_t *n = &NEON_COLOR[color];
     for (int i = 0; i < 256; i++) {
         float x = i / (float)NEON_UNITS;
@@ -71,12 +88,7 @@ static inline void neon_table(neon_table_t table, int color)
             v[c] = neon_gamma(core * n->core[c] + glow * n->halo[c] * (1 - 0.55f * core));
         }
         for (int d = 0; d < 16; d++) {
-            int q[3];
-            for (int c = 0; c < 3; c++) {
-                q[c] = (int)(v[c] * MAX[c] + (v[c] > 0.004f ? (BAYER[d] + 0.5f) / 16 : 0));
-                q[c] = q[c] > MAX[c] ? MAX[c] : q[c];
-            }
-            table[d][i] = (uint16_t)(q[0] << 11 | q[1] << 5 | q[2]);
+            table[d][i] = neon_565(v, d);
         }
     }
 }
@@ -110,7 +122,7 @@ static inline void neon_paint(uint16_t *out, uint8_t *field, const uint8_t *tile
     neon_add(field, tiles, NEON_COLON, (NEON_W - NEON_TILE_W) / 2);
     for (int y = 0; y < NEON_TILE_H; y++) {
         for (int x = 0; x < NEON_W; x++) {
-            *out++ = table[(y & 3) << 2 | (x & 3)][*field++];
+            *out++ = table[neon_dither(x, y)][*field++];
         }
     }
 }

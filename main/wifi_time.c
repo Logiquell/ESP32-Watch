@@ -6,6 +6,7 @@
 #include "freertos/event_groups.h"
 #include "esp_log.h"
 #include "esp_event.h"
+#include "esp_heap_caps.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include "esp_wifi.h"
@@ -105,6 +106,9 @@ static bool sync_once(void)
 
     s_want_connection = false;
     esp_wifi_stop(); /* radio off between syncs: big battery saving */
+    ESP_LOGI(TAG, "radio off, internal DMA RAM %u free, largest block %u",
+             (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL),
+             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     xEventGroupClearBits(s_events, BIT_GOT_IP);
     s_stats.radio_on_ms += (uint32_t)((esp_timer_get_time() - radio_on_us) / 1000);
     if (!ok) {

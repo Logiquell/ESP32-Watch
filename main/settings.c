@@ -39,8 +39,10 @@ void settings_load(settings_t *out)
     out->face = FACE_LAZY;
 #elif CONFIG_WATCH_FACE_EDGE
     out->face = FACE_EDGE;
-#elif CONFIG_WATCH_FACE_LCD
-    out->face = FACE_LCD;
+#elif CONFIG_WATCH_FACE_SEGMENT
+    out->face = FACE_SEGMENT;
+#elif CONFIG_WATCH_FACE_BACKLIGHT
+    out->face = FACE_BACKLIGHT;
 #else
     out->face = FACE_FLIP;
 #endif
