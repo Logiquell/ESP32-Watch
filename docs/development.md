@@ -1,6 +1,6 @@
 # Development log, decisions and limitations
 
-This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded in it. Commit hashes are given so each claim can be checked against the code and the commit message.
+This summarises the Git history (17 Nov – 28 Dec 2026) and the tests recorded in it. Commit hashes are given so each claim can be checked against the code and the commit message.
 
 ## Timeline
 
@@ -35,6 +35,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
 | 27 Dec | af0c8f8 | Edge face; visible screen outline measured | outline measured by eye with a temporary test screen; look checked on the watch; track positions compared with a separate calculation on a PC |
 | 27 Dec | a19c35e | Nixie face redesigned: no tubes, a new colour each minute, lines along the edge | look checked on the watch; painting measured at 30 ms; all eight colours drawn on a PC with the same code |
 | 27 Dec | 1594e0f | LCD face replaced by the Segment and Backlight faces; allocations over 64 bytes to PSRAM | look checked on the watch; painting tested on a PC; heap ok and 142 KB internal RAM free (largest block 40 KB) after opening all nine faces |
+| 28 Dec | 191b385 | Edge and Wander faces replaced by the Pac-Man and Maze faces | look checked on the watch; on a PC, dots counted and step-by-step painting identical to full painting for every step of a minute |
 
 ## Troubleshooting case studies
 
@@ -136,7 +137,7 @@ This summarises the Git history (17 Nov – 26 Dec 2026) and the tests recorded 
   2. Unplug, and note the time and %.
   3. Leave the watch untouched, or use it normally.
   4. Plug in, reset over USB, and read the saved diagnostics from the boot log.
-- The decimal-time, sun and moon maths, the lazy face's words (`decimal_time.h`, `sun.h`, `moon.h`, `lazy_text.c`), the Edge face's track (`screen_shape.h`), the Nixie digits (`neon.h`) and the segment faces (`segment.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
+- The decimal-time, sun and moon maths, the lazy face's words (`decimal_time.h`, `sun.h`, `moon.h`, `lazy_text.c`), the track along the edge of the glass (`screen_shape.h`), the Pac-Man faces (`pacman.h`), the Nixie digits (`neon.h`) and the segment faces (`segment.h`) were checked with small PC programs that aren't in the repository. There are no automated tests in the project.
 
 ## Known limitations
 

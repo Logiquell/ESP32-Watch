@@ -1,6 +1,6 @@
 # Firmware architecture
 
-ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. All watch faces are compiled in, and one is chosen on the watch.
+ESP-IDF v5.4 application, single component (`main/`), about 5,500 lines of C. All watch faces are compiled in, and one is chosen on the watch.
 
 ## Source files
 
@@ -26,10 +26,10 @@ ESP-IDF v5.4 application, single component (`main/`), about 4,300 lines of C. Al
 | `moon.h` | Phase and picture of the moon, and when it's up |
 | `face_nixie.c` | Nixie face |
 | `neon.h` | Paints its glowing digits in any of eight colours; no ESP-IDF dependencies, so it can be tested on a PC |
-| `face_wander.c` | Wandering hours face |
 | `face_lazy.c` | Lazy watch face |
 | `lazy_text.c/.h` | Its time phrases and remarks; no ESP-IDF dependencies, so they can be tested on a PC |
-| `face_edge.c` | Edge face: seconds along the edge of the glass |
+| `face_pacman.c` | Pac-Man and Maze faces: Pac-Man eats the seconds |
+| `pacman.h` | Paints both; no ESP-IDF dependencies, so it can be tested on a PC |
 | `screen_shape.h` | Measured outline of the visible screen, and points along it; no ESP-IDF dependencies |
 | `daylight.c/.h` | Solar noon and whether the sun is up, at the configured place |
 | `dial.c/.h` | Drawing code and text fields shared by the analog faces |
@@ -196,14 +196,12 @@ Each face fills in a `face_ops_t` table. `face_select()` creates a face on its o
   - `neon.h` lays the four digits and the colon over each other, keeping the smallest distance, so their glows join up. A table then turns distance into colour, with dithering so that the glow shows no bands. This takes 30 ms on the watch.
   - The colour is the minute of the day modulo 8. The new picture is painted into a second buffer in PSRAM and the old one fades out over it in 300 ms. The lines at the edge and the texts change colour in one step, because fading them would redraw the whole screen for every frame.
   - On the hour, all digits run through 0–9 once.
-- **`face_wander.c`**:
-  - Three discs sit 120° apart on a wheel that turns once in three hours, under a 120° minute scale. As one hour leaves at 60, the next arrives at 0.
-  - Brightness depends only on a disc's angle: full on the scale, dark at the bottom, where the disc's number changes.
-  - The wheel moves in steps of 0.1° (every 3 s), and only the discs, spokes and pointer are redrawn.
 - **`face_lazy.c`**:
   - Shows the time to the nearest five minutes in words, and a remark. A new remark is picked when the screen wakes and when the words change.
   - Remarks are in a table with hours, weekdays and daylight conditions. A low battery, or a second look within a minute, takes over from the table. The same remark is never picked twice in a row.
-- **`face_edge.c`**:
-  - 60 marks follow the visible edge of the screen (1 px in, corner radius 114 px). They are equally far apart along the edge, not at equal angles, so the dot covers the same distance every second.
-  - Once a second, only the marks and dots that change are redrawn. The whole track is redrawn at the full minute.
+- **`face_pacman.c`** (two faces):
+  - A track is a closed loop of steps, walked once a minute. Every other step has a dot, where Pac-Man's mouth is closed; on the steps between them it's open. The dots return at the full minute.
+  - Pac-Man: 60 steps and 30 dots, equally far apart along the visible edge of the screen (1 px in, corner radius 114 px).
+  - Maze: 120 steps and 60 dots on a single winding path that never crosses itself. The walls are drawn at a fixed distance on both sides of it. Two ghosts follow 4 and 7 seconds behind, and turn blue for 5 seconds after each of the four big dots.
+  - Each face keeps one picture in PSRAM (402 KB). At each step only the places that Pac-Man and the ghosts leave and enter are painted and sent to the screen. Filling in all the dots again took 25–73 ms on the watch.
   - Has no Wi-Fi status indicator.
