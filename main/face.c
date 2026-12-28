@@ -12,9 +12,9 @@ static const face_ops_t *const FACES[FACE_COUNT] = {
     [FACE_DECIMAL] = &face_decimal,
     [FACE_24H]     = &face_24h,
     [FACE_NIXIE]   = &face_nixie,
-    [FACE_WANDER]  = &face_wander,
+    [FACE_MAZE]    = &face_maze,
     [FACE_LAZY]    = &face_lazy,
-    [FACE_EDGE]    = &face_edge,
+    [FACE_PACMAN]  = &face_pacman,
     [FACE_BACKLIGHT] = &face_backlight,
 };
 

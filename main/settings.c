@@ -33,12 +33,12 @@ void settings_load(settings_t *out)
     out->face = FACE_24H;
 #elif CONFIG_WATCH_FACE_NIXIE
     out->face = FACE_NIXIE;
-#elif CONFIG_WATCH_FACE_WANDER
-    out->face = FACE_WANDER;
+#elif CONFIG_WATCH_FACE_MAZE
+    out->face = FACE_MAZE;
 #elif CONFIG_WATCH_FACE_LAZY
     out->face = FACE_LAZY;
-#elif CONFIG_WATCH_FACE_EDGE
-    out->face = FACE_EDGE;
+#elif CONFIG_WATCH_FACE_PACMAN
+    out->face = FACE_PACMAN;
 #elif CONFIG_WATCH_FACE_SEGMENT
     out->face = FACE_SEGMENT;
 #elif CONFIG_WATCH_FACE_BACKLIGHT

@@ -3,9 +3,8 @@
  *
  * Watch face picked on the SETTINGS page: vintage flip clock (face_flip.c, default),
  * seven-segment digits (face_segment.c, two faces), analog decimal time (face_decimal.c), analog 24-hour
- * dial with daylight (face_24h.c), Nixie digits (face_nixie.c), wandering hours
- * (face_wander.c), the time in lazy words (face_lazy.c) or seconds along the edge of the
- * glass (face_edge.c).
+ * dial with daylight (face_24h.c), Nixie digits (face_nixie.c), the time in
+ * lazy words (face_lazy.c) or Pac-Man eating the seconds (face_pacman.c, two faces).
  * Time comes from the PCF85063 RTC at boot (or the build time if the RTC lost
  * power), then syncs over Wi-Fi (NTP), which also updates the RTC.
  */
